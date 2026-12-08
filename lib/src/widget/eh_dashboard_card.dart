@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/model/gallery.dart';
@@ -28,7 +29,7 @@ class _EHDashboardCardState extends State<EHDashboardCard> {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(18),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => toRoute(
@@ -90,7 +91,7 @@ class _EHDashboardCardState extends State<EHDashboardCard> {
         const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.account_circle, color: UIConfig.dashboardCardTextColor, size: 12),
+            const Icon(CupertinoIcons.person_crop_circle_fill, color: UIConfig.dashboardCardTextColor, size: 12),
             Text(
               widget.gallery.uploader ?? 'unknownUser'.tr,
               overflow: TextOverflow.ellipsis,

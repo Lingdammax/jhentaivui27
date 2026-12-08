@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/pages/gallery/dashboard/simple/simple_dashboard_page_logic.dart';
 import 'package:jhentai/src/pages/gallery/dashboard/simple/simple_dashboard_page_state.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../../routes/routes.dart';
 import '../../../../utils/route_util.dart';
@@ -30,9 +31,30 @@ class SimpleDashboardPage extends BasePage {
   @override
   List<Widget> buildAppBarActions() {
     return [
-      IconButton(icon: const Icon(Icons.settings), onPressed: logic.handleTapFilterButton),
-      IconButton(icon: const Icon(Icons.search), onPressed: () => toRoute(Routes.mobileV2Search)),
-      IconButton(icon: const Icon(Icons.more_vert), onPressed: MobileLayoutPageV2State.scaffoldKey.currentState?.openEndDrawer),
+      Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.slider_horizontal_3, size: 17),
+          onPressed: logic.handleTapFilterButton,
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.search, size: 17),
+          onPressed: () => toRoute(Routes.mobileV2Search),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.ellipsis, size: 17),
+          onPressed: () => MobileLayoutPageV2State.scaffoldKey.currentState?.openEndDrawer(),
+        ),
+      ),
     ];
   }
 }

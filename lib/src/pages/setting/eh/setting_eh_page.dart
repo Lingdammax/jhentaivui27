@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/consts/eh_consts.dart';
 import 'package:jhentai/src/extension/dio_exception_extension.dart';
@@ -11,18 +14,19 @@ import 'package:jhentai/src/setting/site_setting.dart';
 import 'package:jhentai/src/setting/user_setting.dart';
 import 'package:jhentai/src/utils/cookie_util.dart';
 import 'package:jhentai/src/utils/eh_spider_parser.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 import 'package:retry/retry.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
-import 'dart:io';
 import '../../../exception/eh_site_exception.dart';
-import '../../../setting/eh_setting.dart';
+import '../../../model/profile.dart';
 import '../../../service/log.dart';
+import '../../../setting/eh_setting.dart';
 import '../../../utils/route_util.dart';
 import '../../../utils/snack_util.dart';
-
-import '../../../model/profile.dart';
 
 class SettingEHPage extends StatefulWidget {
   const SettingEHPage({Key? key}) : super(key: key);
@@ -62,98 +66,180 @@ class _SettingEHPageState extends State<SettingEHPage> {
       return const SizedBox();
     }
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: Text('ehSetting'.tr)),
-      body: Obx(
-        () => ListView(
-          padding: const EdgeInsets.only(top: 16),
-          children: [
-            _buildSiteSegmentControl(),
-            _buildRedirect2EH(),
-            _buildProfile(),
-            _buildSiteSetting(),
-            _buildImageLimit(),
-            _buildAssets(),
-            _buildMyTags(),
-          ],
-        ).withListTileTheme(context),
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(
+        title: Text('ehSetting'.tr),
+        actions: [
+          LiquidGlassIconButton(
+            size: 36,
+            icon: const Icon(CupertinoIcons.refresh, size: 17),
+            onPressed: () {
+              fetchDataFromHomePage();
+              _loadProfile();
+              getAssets();
+            },
+          ),
+        ],
+      ),
+      body: Builder(
+        builder: (context) => Obx(
+          () => Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: ListView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top + 10,
+                  bottom: MediaQuery.paddingOf(context).bottom + 48,
+                ),
+                children: [
+                  // Group 1: Site & Profile
+                  IOS27GroupedSection(
+                    children: [
+                      _buildSiteSegmentControl(context),
+                      if (ehSetting.site.value != 'EH') _buildRedirect2EH(),
+                      _buildProfile(),
+                      _buildSiteSetting(),
+                    ],
+                  ),
+
+                  // Group 2: Image Limits & Assets
+                  IOS27GroupedSection(
+                    children: [
+                      _buildImageLimit(context),
+                      _buildAssets(),
+                    ],
+                  ),
+
+                  // Group 3: My Tags
+                  IOS27GroupedSection(
+                    children: [
+                      _buildMyTags(),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildSiteSegmentControl() {
-    return ListTile(
-      title: Text('site'.tr),
-      onTap: () => ehSetting.saveSite(ehSetting.site.value == 'EH' ? 'EX' : 'EH'),
-      trailing: CupertinoSlidingSegmentedControl<String>(
-        groupValue: ehSetting.site.value,
-        children: const {
-          'EH': Text('E-Hentai'),
-          'EX': Text('EXHentai'),
-        },
-        onValueChanged: (value) {
-          ehSetting.saveSite(value ?? 'EH');
-          _loadProfile();
-        },
+  Widget _buildSiteSegmentControl(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        ehSetting.saveSite(ehSetting.site.value == 'EH' ? 'EX' : 'EH');
+        _loadProfile();
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 34),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'site'.tr,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w400,
+                    color: IOS27Palette.label(context),
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              CupertinoSlidingSegmentedControl<String>(
+                groupValue: ehSetting.site.value,
+                backgroundColor: IOS27Palette.fill(context),
+                thumbColor: IOS27Palette.elevatedSurface(context),
+                children: {
+                  'EH': Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      'E-Hentai',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: ehSetting.site.value == 'EH' ? FontWeight.w600 : FontWeight.w400,
+                        color: IOS27Palette.label(context),
+                      ),
+                    ),
+                  ),
+                  'EX': Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      'EXHentai',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: ehSetting.site.value == 'EX' ? FontWeight.w600 : FontWeight.w400,
+                        color: IOS27Palette.label(context),
+                      ),
+                    ),
+                  ),
+                },
+                onValueChanged: (value) {
+                  HapticFeedback.selectionClick();
+                  ehSetting.saveSite(value ?? 'EH');
+                  _loadProfile();
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildRedirect2EH() {
-    if (ehSetting.site.value == 'EH') {
-      return const SizedBox();
-    }
-
-    return SwitchListTile(
-      title: Text('redirect2Eh'.tr),
-      subtitle: Text('redirect2EhHint'.tr),
+    return IOS27SwitchTile(
+      title: 'redirect2Eh'.tr,
+      subtitle: 'redirect2EhHint'.tr,
       value: ehSetting.redirect2Eh.value,
       onChanged: ehSetting.saveRedirect2Eh,
     ).fadeIn();
   }
 
   Widget _buildProfile() {
-    return ListTile(
-      title: Text('profileSetting'.tr),
-      subtitle: Text('resetIfSwitchSite'.tr),
+    if (profileLoadingState == LoadingState.success && profiles.isNotEmpty) {
+      final int number = profiles.firstWhere((p) => p.selected, orElse: () => profiles.first).number;
+      return IOS27PickerTile<int>(
+        title: 'profileSetting'.tr,
+        subtitle: 'resetIfSwitchSite'.tr,
+        value: number,
+        onChanged: (int newValue) {
+          ehRequest.storeEHCookies([Cookie('sp', newValue.toString())]);
+          setStateSafely(() {
+            for (Profile value in profiles) {
+              value.selected = value.number == newValue;
+            }
+          });
+        },
+        options: profiles.map((p) => IOS27PickerOption<int>(value: p.number, label: p.name)).toList(),
+      );
+    }
+
+    return IOS27NavigationTile(
+      title: 'profileSetting'.tr,
+      subtitle: 'resetIfSwitchSite'.tr,
       onTap: _loadProfile,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          LoadingStateIndicator(
-            useCupertinoIndicator: true,
-            loadingState: profileLoadingState,
-            indicatorRadius: 10,
-            idleWidgetBuilder: () => const SizedBox(),
-            errorWidgetSameWithIdle: true,
-            successWidgetBuilder: () {
-              int number = profiles.firstWhere((p) => p.selected).number;
-              return DropdownButton<int>(
-                value: number,
-                elevation: 4,
-                alignment: AlignmentDirectional.centerEnd,
-                onChanged: (int? newValue) {
-                  ehRequest.storeEHCookies([Cookie('sp', newValue?.toString() ?? '1')]);
-                  setStateSafely(() {
-                    for (Profile value in profiles) {
-                      value.selected = value.number == newValue;
-                    }
-                  });
-                },
-                items: profiles.map((p) => DropdownMenuItem(child: Text(p.name), value: p.number)).toList(),
-              );
-            },
-          ).marginOnly(right: 4),
-          const Icon(Icons.keyboard_arrow_right),
-        ],
+      trailing: LoadingStateIndicator(
+        useCupertinoIndicator: true,
+        loadingState: profileLoadingState,
+        indicatorRadius: 10,
+        idleWidgetBuilder: () => const SizedBox.shrink(),
+        errorWidgetSameWithIdle: true,
       ),
     );
   }
 
   Widget _buildSiteSetting() {
-    return ListTile(
-      title: Text('siteSetting'.tr),
-      subtitle: Text('siteSettingHint'.tr),
-      trailing: const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'siteSetting'.tr,
+      subtitle: 'siteSettingHint'.tr,
       onTap: () async {
         if (GetPlatform.isDesktop) {
           launchUrlString(EHConsts.EUconfig);
@@ -174,69 +260,63 @@ class _SettingEHPageState extends State<SettingEHPage> {
     );
   }
 
-  Widget _buildImageLimit() {
+  Widget _buildImageLimit(BuildContext context) {
+    final String? subtitle = imageLimitLoadingState == LoadingState.success
+        ? (isDonator ? '${'resetCost'.tr} $resetCost GP' : 'isNotDonator'.tr)
+        : null;
+
     return GestureDetector(
       onLongPress: resetLimit,
-      child: ListTile(
-        title: Text('imageLimits'.tr),
-        subtitle: LoadingStateIndicator(
-          loadingState: imageLimitLoadingState,
-          loadingWidgetBuilder: () => const Text(''),
-          idleWidgetBuilder: () => const Text(''),
-          errorWidgetSameWithIdle: true,
-          successWidgetBuilder: () => isDonator ? Text('${'resetCost'.tr} $resetCost GP').fadeIn() : Text('isNotDonator'.tr),
-        ),
+      child: IOS27NavigationTile(
+        title: 'imageLimits'.tr,
+        subtitle: subtitle,
         onTap: fetchDataFromHomePage,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LoadingStateIndicator(
-              useCupertinoIndicator: true,
-              loadingState: imageLimitLoadingState,
-              indicatorRadius: 10,
-              idleWidgetBuilder: () => const SizedBox(),
-              errorWidgetSameWithIdle: true,
-              successWidgetBuilder: () => isDonator ? Text('$currentConsumption / $totalLimit').fadeIn() : const Text(''),
-            ).marginOnly(right: 4),
-            const Icon(Icons.keyboard_arrow_right),
-          ],
-        ),
+        trailing: resetLimitLoadingState == LoadingState.loading
+            ? const CupertinoActivityIndicator(radius: 10)
+            : LoadingStateIndicator(
+                useCupertinoIndicator: true,
+                loadingState: imageLimitLoadingState,
+                indicatorRadius: 10,
+                idleWidgetBuilder: () => const SizedBox.shrink(),
+                errorWidgetSameWithIdle: true,
+                successWidgetBuilder: () => isDonator
+                    ? Text(
+                        '$currentConsumption / $totalLimit',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          color: IOS27Palette.secondaryLabel(context),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ).fadeIn()
+                    : const SizedBox.shrink(),
+              ),
       ),
     );
   }
 
   Widget _buildAssets() {
-    return ListTile(
-      title: Text('assets'.tr),
-      subtitle: LoadingStateIndicator(
-        loadingState: assetsLoadingState,
-        loadingWidgetBuilder: () => const Text(''),
-        idleWidgetBuilder: () => const Text(''),
-        errorWidgetSameWithIdle: true,
-        successWidgetBuilder: () => Text('GP: $gp    Credits: $credit    Hath: $hath').fadeIn(),
-      ),
+    final String? subtitle = assetsLoadingState == LoadingState.success
+        ? 'GP: $gp    Credits: $credit    Hath: $hath'
+        : null;
+
+    return IOS27NavigationTile(
+      title: 'assets'.tr,
+      subtitle: subtitle,
       onTap: getAssets,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          LoadingStateIndicator(
-            useCupertinoIndicator: true,
-            loadingState: assetsLoadingState,
-            indicatorRadius: 10,
-            idleWidgetBuilder: () => const SizedBox(),
-            errorWidgetSameWithIdle: true,
-          ).marginOnly(right: 4),
-          const Icon(Icons.keyboard_arrow_right),
-        ],
+      trailing: LoadingStateIndicator(
+        useCupertinoIndicator: true,
+        loadingState: assetsLoadingState,
+        indicatorRadius: 10,
+        idleWidgetBuilder: () => const SizedBox.shrink(),
+        errorWidgetSameWithIdle: true,
       ),
     );
   }
 
   Widget _buildMyTags() {
-    return ListTile(
-      title: Text('myTags'.tr),
-      subtitle: Text('myTagsHint'.tr),
-      trailing: const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'myTags'.tr,
+      subtitle: 'myTagsHint'.tr,
       onTap: () => toRoute(Routes.tagSets),
     );
   }

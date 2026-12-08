@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:html/dom.dart' as dom;
@@ -9,6 +10,8 @@ import 'package:jhentai/src/pages/details/details_page_logic.dart';
 import 'package:jhentai/src/pages/details/comment/eh_comment.dart';
 import 'package:jhentai/src/utils/toast_util.dart';
 import 'package:jhentai/src/widget/eh_wheel_speed_controller.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../mixin/login_required_logic_mixin.dart';
 import '../../../service/local_block_rule_service.dart';
@@ -38,27 +41,42 @@ class _CommentPageState extends State<CommentPage> with LoginRequiredMixin {
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      appBar: AppBar(title: Text('allComments'.tr)),
-      floatingActionButton: FloatingActionButton(onPressed: _handleTapAddCommentButton, child: const Icon(Icons.add)),
-      body: EHWheelSpeedController(
-        controller: _scrollController,
-        child: ListView(
-          padding: const EdgeInsets.only(top: 6, left: 8, right: 8, bottom: 200),
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(title: Text('allComments'.tr)),
+      floatingActionButton: LiquidGlassIconButton(
+        size: 50,
+        icon: Icon(CupertinoIcons.plus, size: 22, color: accent),
+        onPressed: _handleTapAddCommentButton,
+      ),
+      body: Builder(
+        builder: (context) => EHWheelSpeedController(
           controller: _scrollController,
-          children: comments
-              .map(
-                (comment) => EHComment(
-                  comment: comment,
-                  inDetailPage: false,
-                  disableButtons: disableButtons,
-                  onVoted: (bool isVotingUp, String score) => onVoted(comment, isVotingUp, score),
-                  handleTapUpdateCommentButton: _handleTapUpdateCommentButton,
-                  onBlockUser: () => _onBlockUser(comment),
-                ).marginOnly(bottom: 4),
-              )
-              .toList(),
-        ).enableMouseDrag(),
+          child: ListView(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 12,
+              left: 14,
+              right: 14,
+              bottom: 160,
+            ),
+            controller: _scrollController,
+            children: comments
+                .map(
+                  (comment) => EHComment(
+                    comment: comment,
+                    inDetailPage: false,
+                    disableButtons: disableButtons,
+                    onVoted: (bool isVotingUp, String score) => onVoted(comment, isVotingUp, score),
+                    handleTapUpdateCommentButton: _handleTapUpdateCommentButton,
+                    onBlockUser: () => _onBlockUser(comment),
+                  ).marginOnly(bottom: 10),
+                )
+                .toList(),
+          ).enableMouseDrag(),
+        ),
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'package:animate_do/animate_do.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/config/ui_config.dart';
 import 'package:jhentai/src/pages/base/base_page.dart';
@@ -9,6 +11,9 @@ import 'package:jhentai/src/pages/search/mixin/search_page_logic_mixin.dart';
 import 'package:jhentai/src/pages/search/mixin/search_page_state_mixin.dart';
 import 'package:jhentai/src/setting/style_setting.dart';
 import 'package:jhentai/src/utils/search_util.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../database/database.dart';
 import '../../../model/gallery_tag.dart';
@@ -29,54 +34,55 @@ mixin SearchPageMixin<L extends SearchPageLogicMixin, S extends SearchPageStateM
   S get state;
 
   List<Widget> buildActionButtons({VisualDensity? visualDensity, double? compactSize, double? spacing}) {
-    final BoxConstraints? buttonConstraints = compactSize == null ? null : BoxConstraints.tightFor(width: compactSize, height: compactSize);
-    final EdgeInsetsGeometry? buttonPadding = compactSize == null ? null : EdgeInsets.zero;
+    final double buttonSize = compactSize ?? 34;
+    final double iconSize = buttonSize * 0.48;
 
     final List<Widget> buttons = [
-      IconButton(
-        icon: const Icon(Icons.attach_file),
-        onPressed: logic.handleFileSearch,
-        visualDensity: visualDensity,
-        constraints: buttonConstraints,
-        padding: buttonPadding,
+      Center(
+        child: LiquidGlassIconButton(
+          size: buttonSize,
+          icon: Icon(CupertinoIcons.paperclip, size: iconSize),
+          onPressed: logic.handleFileSearch,
+        ),
       ),
-      IconButton(
-        icon: const Icon(Icons.restore),
-        onPressed: logic.handleTapJumpButton,
-        visualDensity: visualDensity,
-        constraints: buttonConstraints,
-        padding: buttonPadding,
+      Center(
+        child: LiquidGlassIconButton(
+          size: buttonSize,
+          icon: Icon(CupertinoIcons.paperplane, size: iconSize),
+          onPressed: logic.handleTapJumpButton,
+        ),
       ),
-      IconButton(
-        icon: Icon(state.bodyType == SearchPageBodyType.galleries ? Icons.search : Icons.image_outlined),
-        onPressed: logic.toggleBodyType,
-        visualDensity: visualDensity,
-        constraints: buttonConstraints,
-        padding: buttonPadding,
+      Center(
+        child: LiquidGlassIconButton(
+          size: buttonSize,
+          icon: Icon(
+            state.bodyType == SearchPageBodyType.galleries ? CupertinoIcons.search : CupertinoIcons.photo_on_rectangle,
+            size: iconSize,
+          ),
+          onPressed: logic.toggleBodyType,
+        ),
       ),
-      IconButton(
-        icon: const Icon(Icons.filter_alt_outlined),
-        onPressed: () => logic.handleTapFilterButton(EHSearchConfigDialogType.filter),
-        visualDensity: visualDensity,
-        constraints: buttonConstraints,
-        padding: buttonPadding,
+      Center(
+        child: LiquidGlassIconButton(
+          size: buttonSize,
+          icon: Icon(CupertinoIcons.slider_horizontal_3, size: iconSize),
+          onPressed: () => logic.handleTapFilterButton(EHSearchConfigDialogType.filter),
+        ),
       ),
-      IconButton(
-        icon: const Icon(Icons.more_vert),
-        onPressed: () => toRoute(Routes.quickSearch),
-        visualDensity: visualDensity,
-        constraints: buttonConstraints,
-        padding: buttonPadding,
+      Center(
+        child: LiquidGlassIconButton(
+          size: buttonSize,
+          icon: Icon(CupertinoIcons.ellipsis, size: iconSize),
+          onPressed: () => toRoute(Routes.quickSearch),
+        ),
       ),
     ];
 
-    if (spacing == null) {
-      return buttons;
-    }
+    final double resolvedSpacing = spacing ?? 6;
 
     return [
-      for (var i = 0; i < buttons.length; i++) ...[
-        if (i > 0) SizedBox(width: spacing),
+      for (int i = 0; i < buttons.length; i++) ...[
+        if (i > 0) SizedBox(width: resolvedSpacing),
         buttons[i],
       ],
     ];
@@ -87,57 +93,146 @@ mixin SearchPageMixin<L extends SearchPageLogicMixin, S extends SearchPageStateM
       global: false,
       init: logic,
       id: logic.searchFieldId,
-      builder: (_) => SizedBox(
-        height: styleSetting.isInDesktopLayout ? UIConfig.desktopSearchBarHeight : UIConfig.mobileV2SearchBarHeight,
-        child: FutureBuilder(
-          future: state.searchConfigInitCompleter.future,
-          builder: (_, __) => TextField(
-            focusNode: state.searchFieldFocusNode,
-            textInputAction: TextInputAction.search,
-            controller: TextEditingController.fromValue(
-              TextEditingValue(
-                text: state.searchConfig.keyword ?? '',
+      builder: (_) => Builder(
+        builder: (context) {
+          final bool isDark = IOS27Palette.isDark(context);
+          final Color accent = Theme.of(context).colorScheme.primary;
+          final double fieldHeight = styleSetting.isInDesktopLayout ? 36 : 38;
 
-                /// make cursor stay at last letter
-                selection: TextSelection.fromPosition(TextPosition(offset: state.searchConfig.keyword?.length ?? 0)),
-              ),
+          return SizedBox(
+            height: fieldHeight,
+            child: FutureBuilder(
+              future: state.searchConfigInitCompleter.future,
+              builder: (_, __) {
+                final String? activeTags = state.searchConfig.tags?.isEmpty ?? true
+                    ? null
+                    : state.searchConfig.computeTagKeywords(withTranslation: false, separator: ' / ');
+
+                return Container(
+                  height: fieldHeight,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.11)
+                        : const Color(0xFF767680).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(IOS27Palette.pillRadius),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.10)
+                          : Colors.black.withValues(alpha: 0.05),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            logic.handleClearAndRefresh();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                            child: Icon(
+                              CupertinoIcons.search,
+                              size: 16.5,
+                              color: IOS27Palette.secondaryLabel(context),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (activeTags != null && activeTags.isNotEmpty) ...[
+                        const SizedBox(width: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 136),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: isDark ? 0.24 : 0.14),
+                              borderRadius: BorderRadius.circular(IOS27Palette.pillRadius),
+                            ),
+                            child: Text(
+                              activeTags,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextField(
+                          focusNode: state.searchFieldFocusNode,
+                          textInputAction: TextInputAction.search,
+                          controller: TextEditingController.fromValue(
+                            TextEditingValue(
+                              text: state.searchConfig.keyword ?? '',
+
+                              /// make cursor stay at last letter
+                              selection: TextSelection.fromPosition(TextPosition(offset: state.searchConfig.keyword?.length ?? 0)),
+                            ),
+                          ),
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            color: IOS27Palette.label(context),
+                            letterSpacing: -0.15,
+                          ),
+                          textAlignVertical: TextAlignVertical.center,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            hintText: 'search'.tr,
+                            hintStyle: TextStyle(
+                              fontSize: 14.5,
+                              color: IOS27Palette.tertiaryLabel(context),
+                            ),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          onTap: () {
+                            if (state.bodyType == SearchPageBodyType.galleries) {
+                              state.hideSearchHistory = false;
+                              logic.toggleBodyType();
+                            }
+                          },
+                          onChanged: logic.onInputChanged,
+                          onSubmitted: (_) => logic.handleClearAndRefresh(),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            logic.handleTapClearButton();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                            child: Icon(
+                              CupertinoIcons.xmark_circle_fill,
+                              size: 16.5,
+                              color: IOS27Palette.tertiaryLabel(context),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-            style: const TextStyle(fontSize: 15),
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: 'search'.tr,
-              contentPadding: EdgeInsets.zero,
-              labelStyle: const TextStyle(fontSize: 15),
-              floatingLabelStyle: const TextStyle(fontSize: 10),
-              labelText: state.searchConfig.tags?.isEmpty ?? true ? null : state.searchConfig.computeTagKeywords(withTranslation: false, separator: ' / '),
-              prefixIcon: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(child: const Icon(Icons.search), onTap: logic.handleClearAndRefresh),
-              ),
-              prefixIconConstraints: BoxConstraints(
-                minHeight: styleSetting.isInDesktopLayout ? UIConfig.desktopSearchBarHeight : UIConfig.mobileV2SearchBarHeight,
-                minWidth: styleSetting.isInDesktopLayout ? 32 : 52,
-              ),
-              suffixIcon: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(child: const Icon(Icons.cancel), onTap: logic.handleTapClearButton),
-              ),
-              suffixIconConstraints: BoxConstraints(
-                minHeight: styleSetting.isInDesktopLayout ? UIConfig.desktopSearchBarHeight : UIConfig.mobileV2SearchBarHeight,
-                minWidth: styleSetting.isInDesktopLayout ? 24 : 40,
-              ),
-            ),
-            onTap: () {
-              if (state.bodyType == SearchPageBodyType.galleries) {
-                state.hideSearchHistory = false;
-                logic.toggleBodyType();
-              }
-            },
-            onChanged: logic.onInputChanged,
-            onSubmitted: (_) => logic.handleClearAndRefresh(),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -147,33 +242,53 @@ mixin SearchPageMixin<L extends SearchPageLogicMixin, S extends SearchPageStateM
       return const SizedBox();
     }
 
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      child: ListTile(
-        title: Text('openGallery'.tr),
-        subtitle: Text(state.inputGalleryUrl?.url ?? state.inputGalleryImagePageUrl!.url, maxLines: 1, overflow: TextOverflow.ellipsis),
-        leading: const Icon(Icons.open_in_new),
-        onTap: () {
-          state.searchFieldFocusNode.unfocus();
+    return Builder(
+      builder: (context) {
+        final double topInset = MediaQuery.paddingOf(context).top;
+        final Color accent = Theme.of(context).colorScheme.primary;
 
-          if (state.inputGalleryUrl != null) {
-            toRoute(Routes.details, arguments: DetailsPageArgument(galleryUrl: state.inputGalleryUrl!));
-          } else if (state.inputGalleryImagePageUrl != null) {
-            toRoute(Routes.imagePage, arguments: GalleryImagePageArgument(galleryImagePageUrl: state.inputGalleryImagePageUrl!));
-          }
-        },
-      ),
+        return Padding(
+          padding: EdgeInsets.only(top: topInset + 12),
+          child: IOS27GroupedSection(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              IOS27NavigationTile(
+                leading: IOS27IconBadge(
+                  icon: CupertinoIcons.arrow_up_right_square_fill,
+                  color: accent,
+                  size: 30,
+                ),
+                title: 'openGallery'.tr,
+                subtitle: state.inputGalleryUrl?.url ?? state.inputGalleryImagePageUrl!.url,
+                onTap: () {
+                  state.searchFieldFocusNode.unfocus();
+
+                  if (state.inputGalleryUrl != null) {
+                    toRoute(Routes.details, arguments: DetailsPageArgument(galleryUrl: state.inputGalleryUrl!));
+                  } else if (state.inputGalleryImagePageUrl != null) {
+                    toRoute(Routes.imagePage, arguments: GalleryImagePageArgument(galleryImagePageUrl: state.inputGalleryImagePageUrl!));
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
   Widget buildSuggestionAndHistoryBody(BuildContext context) {
+    final double topInset = MediaQuery.paddingOf(context).top;
+
     return EHWheelSpeedController(
       controller: state.scrollController,
       child: CustomScrollView(
         key: const PageStorageKey('suggestionBody'),
         controller: state.scrollController,
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         scrollBehavior: UIConfig.scrollBehaviourWithScrollBarWithMouse,
         slivers: [
+          if (topInset > 0) SliverToBoxAdapter(child: SizedBox(height: topInset)),
           if (searchHistoryService.histories.isNotEmpty) buildSearchHistory(),
           if (searchHistoryService.histories.isNotEmpty) buildButtons(context),
           buildSuggestions(context),
@@ -184,14 +299,45 @@ mixin SearchPageMixin<L extends SearchPageLogicMixin, S extends SearchPageStateM
 
   Widget buildSearchHistory() {
     return SliverPadding(
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       sliver: SliverToBoxAdapter(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: UIConfig.searchPageAnimationDuration),
-          switchInCurve: Curves.easeIn,
-          switchOutCurve: Curves.easeOut,
-          transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SizeTransition(sizeFactor: animation, child: child)),
-          child: state.hideSearchHistory ? const SizedBox() : buildHistoryChips(),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: SizeTransition(sizeFactor: animation, child: child)),
+          child: state.hideSearchHistory
+              ? const SizedBox.shrink()
+              : Builder(
+                  builder: (context) {
+                    final bool isDark = IOS27Palette.isDark(context);
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: IOS27Palette.cardSurface(context),
+                        borderRadius: BorderRadius.circular(IOS27Palette.cardRadius),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.black.withValues(alpha: 0.04),
+                          width: 0.5,
+                        ),
+                        boxShadow: isDark
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.03),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                      ),
+                      child: buildHistoryChips(),
+                    );
+                  },
+                ),
         ),
       ),
     );
@@ -220,14 +366,14 @@ mixin SearchPageMixin<L extends SearchPageLogicMixin, S extends SearchPageStateM
           if (state.inDeleteSearchHistoryMode) {
             logic.handleDeleteSearchHistory(history);
           } else {
-            newSearch(keyword: history.rawKeyword + ' ');
+            newSearch(keyword: '${history.rawKeyword} ');
           }
         },
         onLongPress: state.inDeleteSearchHistoryMode
             ? null
             : () {
                 if (state.searchConfigInitCompleter.isCompleted) {
-                  state.searchConfig.keyword = (state.searchConfig.keyword ?? '').trimLeft() + ' ' + history.rawKeyword;
+                  state.searchConfig.keyword = '${(state.searchConfig.keyword ?? '').trimLeft()} ${history.rawKeyword}';
                   logic.update([logic.searchFieldId]);
                 }
               },
@@ -245,76 +391,237 @@ mixin SearchPageMixin<L extends SearchPageLogicMixin, S extends SearchPageStateM
   }
 
   Widget buildButtons(BuildContext context) {
-    return SliverToBoxAdapter(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: UIConfig.searchPageAnimationDuration),
-            child: state.hideSearchHistory || !tagTranslationService.isReady
-                ? null
-                : IconButton(
-                    onPressed: logic.toggleEnableSearchHistoryTranslation,
-                    icon: Icon(Icons.translate, size: 20, color: UIConfig.primaryColor((context))),
-                  ),
-          ),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: UIConfig.searchPageAnimationDuration),
-            child: GestureDetector(
-              onLongPress: state.hideSearchHistory ? null : logic.handleClearAllSearchHistories,
-              child: IconButton(
-                key: ValueKey(state.hideSearchHistory),
-                onPressed: state.hideSearchHistory ? logic.toggleHideSearchHistory : logic.toggleDeleteSearchHistoryMode,
+    final bool isDark = IOS27Palette.isDark(context);
+    final Color accent = Theme.of(context).colorScheme.primary;
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      sliver: SliverToBoxAdapter(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: UIConfig.searchPageAnimationDuration),
+              child: state.hideSearchHistory || !tagTranslationService.isReady
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _buildHistoryActionPill(
+                        context: context,
+                        icon: CupertinoIcons.textformat,
+                        color: state.enableSearchHistoryTranslation ? accent : IOS27Palette.secondaryLabel(context),
+                        backgroundColor: state.enableSearchHistoryTranslation
+                            ? accent.withValues(alpha: isDark ? 0.22 : 0.12)
+                            : IOS27Palette.fill(context).withValues(alpha: 0.7),
+                        onTap: logic.toggleEnableSearchHistoryTranslation,
+                      ),
+                    ),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: UIConfig.searchPageAnimationDuration),
+              child: _buildHistoryActionPill(
+                key: ValueKey<String>('${state.hideSearchHistory}_${state.inDeleteSearchHistoryMode}'),
+                context: context,
                 icon: state.hideSearchHistory
-                    ? const Icon(Icons.visibility, size: 20)
+                    ? CupertinoIcons.eye
                     : state.inDeleteSearchHistoryMode
-                        ? const Icon(Icons.close, size: 20)
-                        : Icon(Icons.delete, size: 20, color: UIConfig.alertColor(context)),
+                        ? CupertinoIcons.xmark
+                        : CupertinoIcons.trash,
+                color: state.hideSearchHistory || state.inDeleteSearchHistoryMode
+                    ? IOS27Palette.label(context)
+                    : IOS27Palette.appleRed(context),
+                backgroundColor: !state.hideSearchHistory && !state.inDeleteSearchHistoryMode
+                    ? IOS27Palette.appleRed(context).withValues(alpha: isDark ? 0.18 : 0.10)
+                    : IOS27Palette.fill(context).withValues(alpha: 0.7),
+                onTap: state.hideSearchHistory ? logic.toggleHideSearchHistory : logic.toggleDeleteSearchHistoryMode,
+                onLongPress: state.hideSearchHistory ? null : logic.handleClearAllSearchHistories,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryActionPill({
+    Key? key,
+    required BuildContext context,
+    required IconData icon,
+    required Color color,
+    required Color backgroundColor,
+    required VoidCallback onTap,
+    VoidCallback? onLongPress,
+  }) {
+    return MouseRegion(
+      key: key,
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        onLongPress: onLongPress,
+        child: Container(
+          width: 34,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(IOS27Palette.pillRadius),
           ),
-        ],
+          child: Icon(icon, size: 16, color: color),
+        ),
       ),
     );
   }
 
   Widget buildSuggestions(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+    final Color accent = Theme.of(context).colorScheme.primary;
+    final int total = state.suggestions.length;
+
     return SliverPadding(
-      padding: const EdgeInsets.only(top: 16, bottom: 400),
+      padding: const EdgeInsets.only(top: 10, bottom: 400),
       sliver: SliverList.builder(
-        itemBuilder: (context, index) => FadeIn(
-          duration: const Duration(milliseconds: 400),
-          child: ListTile(
-            title: highlightRawTag(
-              context,
-              state.suggestions[index],
-              TextStyle(fontSize: UIConfig.searchPageSuggestionTitleTextSize, color: UIConfig.searchPageSuggestionTitleColor(context)),
-              const TextStyle(fontSize: UIConfig.searchPageSuggestionTitleTextSize, color: UIConfig.searchPageSuggestionHighlightColor),
-            ),
-            subtitle: state.suggestions[index].tagData.tagName == null
-                ? null
-                : highlightTranslatedTag(
-                    context,
-                    state.suggestions[index],
-                    TextStyle(fontSize: UIConfig.searchPageSuggestionSubTitleTextSize, color: UIConfig.searchPageSuggestionSubTitleColor(context)),
-                    const TextStyle(fontSize: UIConfig.searchPageSuggestionSubTitleTextSize, color: UIConfig.searchPageSuggestionHighlightColor),
+        itemCount: total,
+        itemBuilder: (context, index) {
+          final bool isFirst = index == 0;
+          final bool isLast = index == total - 1;
+          final BorderRadius radius = BorderRadius.vertical(
+            top: isFirst ? const Radius.circular(IOS27Palette.cardRadius) : Radius.zero,
+            bottom: isLast ? const Radius.circular(IOS27Palette.cardRadius) : Radius.zero,
+          );
+          final TagAutoCompletionMatch suggestion = state.suggestions[index];
+
+          return FadeIn(
+            duration: const Duration(milliseconds: 280),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ClipRRect(
+                borderRadius: radius,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: IOS27Palette.cardSurface(context),
+                    border: Border(
+                      top: isFirst
+                          ? BorderSide(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.08)
+                                  : Colors.black.withValues(alpha: 0.04),
+                              width: 0.5,
+                            )
+                          : BorderSide.none,
+                      bottom: isLast
+                          ? BorderSide(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.08)
+                                  : Colors.black.withValues(alpha: 0.04),
+                              width: 0.5,
+                            )
+                          : BorderSide.none,
+                      left: BorderSide(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.04),
+                        width: 0.5,
+                      ),
+                      right: BorderSide(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.04),
+                        width: 0.5,
+                      ),
+                    ),
                   ),
-            leading: Icon(Icons.search, color: UIConfig.searchPageSuggestionTitleColor(context)),
-            dense: true,
-            minLeadingWidth: 20,
-            visualDensity: const VisualDensity(vertical: -1),
-            onTap: () {
-              if (state.searchConfigInitCompleter.isCompleted) {
-                state.searchConfig.keyword = (state.searchConfig.keyword?.substring(0, state.suggestions[index].matchStart) ?? '') +
-                    (state.suggestions[index].operator ?? '') +
-                    '${state.suggestions[index].tagData.namespace}:"${state.suggestions[index].tagData.key}\$" ';
-                state.searchFieldFocusNode.requestFocus();
-                logic.update([logic.searchFieldId]);
-              }
-            },
-          ),
-        ),
-        itemCount: state.suggestions.length,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            if (state.searchConfigInitCompleter.isCompleted) {
+                              state.searchConfig.keyword =
+                                  (state.searchConfig.keyword?.substring(0, suggestion.matchStart) ?? '') +
+                                  (suggestion.operator ?? '') +
+                                  '${suggestion.tagData.namespace}:"${suggestion.tagData.key}\$" ';
+                              state.searchFieldFocusNode.requestFocus();
+                              logic.update([logic.searchFieldId]);
+                            }
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  CupertinoIcons.search,
+                                  size: 16,
+                                  color: IOS27Palette.tertiaryLabel(context),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      highlightRawTag(
+                                        context,
+                                        suggestion,
+                                        TextStyle(
+                                          fontSize: UIConfig.searchPageSuggestionTitleTextSize,
+                                          color: IOS27Palette.label(context),
+                                        ),
+                                        TextStyle(
+                                          fontSize: UIConfig.searchPageSuggestionTitleTextSize,
+                                          fontWeight: FontWeight.w600,
+                                          color: accent,
+                                        ),
+                                      ),
+                                      if (suggestion.tagData.tagName != null) ...[
+                                        const SizedBox(height: 2),
+                                        highlightTranslatedTag(
+                                          context,
+                                          suggestion,
+                                          TextStyle(
+                                            fontSize: UIConfig.searchPageSuggestionSubTitleTextSize,
+                                            color: IOS27Palette.secondaryLabel(context),
+                                          ),
+                                          TextStyle(
+                                            fontSize: UIConfig.searchPageSuggestionSubTitleTextSize,
+                                            fontWeight: FontWeight.w600,
+                                            color: accent,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  CupertinoIcons.arrow_up_left,
+                                  size: 14,
+                                  color: IOS27Palette.tertiaryLabel(context),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (!isLast)
+                        Divider(
+                          height: 0.5,
+                          thickness: 0.5,
+                          indent: 42,
+                          color: IOS27Palette.separator(context).withValues(alpha: isDark ? 0.50 : 0.32),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -1,10 +1,13 @@
 ﻿import 'dart:math';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:jhentai/src/extension/widget_extension.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/mixin/scroll_status_listener.dart';
 import 'package:jhentai/src/mixin/scroll_status_listener_state.dart';
 import 'package:jhentai/src/mixin/window_widget_mixin.dart';
@@ -276,41 +279,44 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
 
     return Center(
       key: ValueKey('${hint.next}::${hint.gallery?.title}'),
-      child: Container(
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
-        margin: const EdgeInsets.symmetric(horizontal: 24),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.85),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white24),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              hint.gallery == null ? Icons.block : (hint.next ? Icons.skip_next : Icons.skip_previous),
-              color: UIConfig.readPageForeGroundColor,
-              size: 28,
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('$boundaryText · $actionText', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  if (hint.gallery != null)
-                    Text(
-                      hint.gallery!.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, height: 1.4),
-                    ).marginOnly(top: 4),
-                ],
+        child: LiquidGlassContainer(
+          isDarkOverride: true,
+          borderRadius: 20,
+          blurSigma: 24,
+          refraction: 12,
+          chromatic: 1.4,
+          tintOpacity: 0.60,
+          margin: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                hint.gallery == null ? CupertinoIcons.nosign : (hint.next ? CupertinoIcons.forward_end : CupertinoIcons.backward_end),
+                color: UIConfig.readPageForeGroundColor,
+                size: 24,
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$boundaryText · $actionText', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    if (hint.gallery != null)
+                      Text(
+                        hint.gallery!.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, height: 1.4, color: Colors.white.withValues(alpha: 0.80)),
+                      ).marginOnly(top: 4),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -318,9 +324,12 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
 
   /// right-bottom info
   Widget buildRightBottomInfo(BuildContext context) {
+    final double bottomInset = max(MediaQuery.paddingOf(context).bottom, 10.0);
+    final double rightInset = readSetting.enableImmersiveMode.isTrue ? 14.0 : max(14.0, MediaQuery.paddingOf(context).right + 10.0);
+
     return Positioned(
-      bottom: 0,
-      right: 0,
+      bottom: bottomInset,
+      right: rightInset,
       child: Obx(
         () {
           if (readSetting.showStatusInfo.isFalse) {
@@ -329,33 +338,34 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
 
           Widget child = DefaultTextStyle(
             style: DefaultTextStyle.of(context).style.copyWith(
-                  color: UIConfig.readPageForeGroundColor,
+                  color: Colors.white.withValues(alpha: 0.90),
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   decoration: TextDecoration.none,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
             child: Container(
               decoration: BoxDecoration(
-                color: UIConfig.readPageRightBottomRegionColor,
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(8)),
+                color: const Color(0xFF1C1C1E).withValues(alpha: 0.68),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  width: 0.5,
+                ),
               ),
               alignment: Alignment.center,
-
-              /// keep the text out of the right system inset, e.g. the vertical status bar of iPhone Duo's inner screen,
-              /// except in immersive mode, where the status bar is hidden
-              padding: EdgeInsets.only(
-                right: readSetting.enableImmersiveMode.isTrue ? 32 : max(32, MediaQuery.paddingOf(context).right + 8),
-                bottom: 1,
-                top: 3,
-                left: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  _buildPageNoInfo().marginOnly(right: 10),
-                  _buildCurrentTime().marginOnly(right: 10),
-                  if (!GetPlatform.isDesktop) _buildBatteryLevel(),
+                  _buildPageNoInfo(),
+                  const SizedBox(width: 8),
+                  _buildCurrentTime(),
+                  if (!GetPlatform.isDesktop) ...[
+                    const SizedBox(width: 8),
+                    _buildBatteryLevel(),
+                  ],
                 ],
               ),
             ),
@@ -432,142 +442,190 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
     );
   }
 
-  /// top menu
+  /// top menu (floating iOS 27 Dark Liquid Glass bar)
   Widget buildTopMenu(BuildContext context) {
     return GetBuilder<ReadPageLogic>(
       id: logic.topMenuId,
       builder: (_) {
-        // Slide the whole app bar (leading/title/actions together) in from the
-        // top instead of animating its height. Growing the height only animates
-        // the middle/trailing slots; the leading is laid out at full toolbar
-        // height and pops in place.
-        final double menuHeight = UIConfig.appBarHeight + context.mediaQuery.padding.top;
+        final double topInset = context.mediaQuery.padding.top;
+        final double topPadding = max(topInset, 10.0);
+        final double menuHeight = 52 + topPadding;
+        final Widget titleWidget = Text(
+          state.readPageInfo.galleryTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: UIConfig.readPageButtonColor,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.2,
+          ),
+        );
+
         return AnimatedPositioned(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.ease,
-          top: state.isMenuOpen ? 0 : -menuHeight,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          top: state.isMenuOpen ? 0 : -menuHeight - 16,
           height: menuHeight,
-          width: fullScreenWidth,
-          child: AppBar(
-            backgroundColor: UIConfig.readPageMenuColor,
-            title: Text(state.readPageInfo.galleryTitle, style: const TextStyle(color: UIConfig.readPageButtonColor)),
-            leading: const BackButton(color: UIConfig.readPageButtonColor),
-            actions: [
-              if (GetPlatform.isDesktop &&
-                  state.readPageInfo.gid != null &&
-                  (state.readPageInfo.mode == ReadMode.downloaded || state.readPageInfo.mode == ReadMode.archive) &&
-                  state.readPageInfo.useSuperResolution)
-                TextButton(
-                  child: GetBuilder<SuperResolutionService>(
-                    id: '${SuperResolutionService.superResolutionId}::${state.readPageInfo.gid}',
-                    builder: (_) => Text(
-                      'AI' + logic.getSuperResolutionProgress(),
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: state.useSuperResolution ? UIConfig.readPageActiveButtonColor(context) : UIConfig.readPageButtonColor,
-                      ),
+          left: 0,
+          right: 0,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12, topPadding, 12, 0),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: LiquidGlassContainer(
+                  isDarkOverride: true,
+                  borderRadius: 24,
+                  blurSigma: 24,
+                  refraction: 12,
+                  chromatic: 1.4,
+                  tintOpacity: 0.56,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Row(
+                      children: [
+                        const IconButton(
+                          icon: Icon(CupertinoIcons.chevron_back, size: 22, color: UIConfig.readPageButtonColor),
+                          onPressed: backRoute,
+                        ),
+                        Expanded(
+                          child: GetPlatform.isDesktop
+                              ? GestureDetector(
+                                  behavior: HitTestBehavior.translucent,
+                                  onPanStart: (_) => windowManager.startDragging(),
+                                  onDoubleTap: toggleMaximize,
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: titleWidget,
+                                  ),
+                                )
+                              : titleWidget,
+                        ),
+                        if (GetPlatform.isDesktop &&
+                            state.readPageInfo.gid != null &&
+                            (state.readPageInfo.mode == ReadMode.downloaded || state.readPageInfo.mode == ReadMode.archive) &&
+                            state.readPageInfo.useSuperResolution)
+                          TextButton(
+                            child: GetBuilder<SuperResolutionService>(
+                              id: '${SuperResolutionService.superResolutionId}::${state.readPageInfo.gid}',
+                              builder: (_) => Text(
+                                'AI' + logic.getSuperResolutionProgress(),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: state.useSuperResolution ? UIConfig.readPageActiveButtonColor(context) : UIConfig.readPageButtonColor,
+                                ),
+                              ),
+                            ),
+                            onPressed: logic.handleTapSuperResolutionButton,
+                          ),
+                        Obx(() {
+                          if (!logic.isInDoubleColumnReadDirection) {
+                            return const SizedBox.shrink();
+                          }
+                          return IconButton(
+                            icon: Icon(
+                              CupertinoIcons.book,
+                              size: 20,
+                              color: state.displayFirstPageAlone ? UIConfig.readPageActiveButtonColor(context) : UIConfig.readPageButtonColor,
+                            ),
+                            onPressed: logic.toggleDisplayFirstPageAlone,
+                          );
+                        }),
+                        GetBuilder<ReadPageLogic>(
+                          id: logic.autoModeId,
+                          builder: (_) => IconButton(
+                            icon: Icon(
+                              CupertinoIcons.clock,
+                              size: 21,
+                              color: state.autoMode ? UIConfig.readPageActiveButtonColor(context) : UIConfig.readPageButtonColor,
+                            ),
+                            onPressed: logic.toggleAutoMode,
+                          ),
+                        ),
+                        if (readSetting.enableBottomMenu.isFalse)
+                          IconButton(
+                            icon: const Icon(CupertinoIcons.gear_solid, size: 21, color: UIConfig.readPageButtonColor),
+                            onPressed: () => logic.openReadSetting(context),
+                          ),
+                        if (GetPlatform.isDesktop && readSetting.enableImmersiveMode.isTrue) ...[
+                          Container(
+                            width: 0.5,
+                            height: 20,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                          IconButton(
+                            icon: const Icon(CupertinoIcons.arrow_up_left_arrow_down_right, size: 17, color: UIConfig.readPageButtonColor),
+                            onPressed: toggleFullScreen,
+                          ),
+                          const IconButton(
+                            icon: Icon(CupertinoIcons.xmark, size: 18, color: UIConfig.readPageButtonColor),
+                            onPressed: backRoute,
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                  onPressed: logic.handleTapSuperResolutionButton,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(56, 56),
-                  ),
-                ),
-              Obx(() {
-                if (!logic.isInDoubleColumnReadDirection) {
-                  return const SizedBox();
-                }
-                return ElevatedButton(
-                  child: Icon(
-                    Icons.looks_one,
-                    // ElevatedButton M3 default iconSize (18) shrinks a bare child Icon; pin size explicitly
-                    size: 24,
-                    color: state.displayFirstPageAlone ? UIConfig.readPageActiveButtonColor(context) : UIConfig.readPageButtonColor,
-                  ),
-                  onPressed: logic.toggleDisplayFirstPageAlone,
-                  style: ElevatedButton.styleFrom(
-                    elevation: 0,
-                    padding: const EdgeInsets.all(0),
-                    surfaceTintColor: Colors.transparent,
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    minimumSize: const Size(56, 56),
-                  ),
-                );
-              }),
-              GetBuilder<ReadPageLogic>(
-                id: logic.autoModeId,
-                builder: (_) => ElevatedButton(
-                  child: Icon(Icons.schedule, size: 24, color: state.autoMode ? UIConfig.readPageActiveButtonColor(context) : UIConfig.readPageButtonColor),
-                  onPressed: logic.toggleAutoMode,
-                  style: ElevatedButton.styleFrom(
-                    elevation: 0,
-                    padding: const EdgeInsets.all(0),
-                    surfaceTintColor: Colors.transparent,
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    minimumSize: const Size(56, 56),
                   ),
                 ),
               ),
-              if (readSetting.enableBottomMenu.isFalse)
-                ElevatedButton(
-                  child: const Icon(Icons.settings, size: 24, color: UIConfig.readPageButtonColor),
-                  onPressed: () => logic.openReadSetting(context),
-                  style: ElevatedButton.styleFrom(
-                    elevation: 0,
-                    padding: const EdgeInsets.all(0),
-                    surfaceTintColor: Colors.transparent,
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    minimumSize: const Size(56, 56),
-                  ),
-                ),
-            ],
+            ),
           ),
         );
       },
     );
   }
 
-  /// bottom menu
+  /// bottom menu (floating iOS 27 Dark Liquid Glass dock)
   Widget buildBottomMenu(BuildContext context) {
     return GetBuilder<ReadPageLogic>(
       id: logic.bottomMenuId,
       builder: (_) => Obx(
-        () => AnimatedPositioned(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.ease,
-          bottom: state.isMenuOpen
-              ? 0
-              : (readSetting.showThumbnails.isTrue ? -UIConfig.readPageBottomThumbnailsRegionHeight : 0) -
-                  UIConfig.readPageBottomSliderHeight -
-                  (readSetting.enableBottomMenu.isTrue ? UIConfig.readPageBottomActionHeight : 0) -
-                  max(MediaQuery.of(context).viewPadding.bottom, UIConfig.readPageBottomSpacingHeight),
-          left: 0,
-          right: 0,
-          child: ColoredBox(
-            color: UIConfig.readPageMenuColor,
-
-            /// menu background stays edge-to-edge, while its content avoids the left and right system insets,
-            /// except in immersive mode, where the status bar is hidden and the menu takes the full width
+        () {
+          final double bottomMargin = max(MediaQuery.of(context).viewPadding.bottom, 12.0) + 6;
+          final double hiddenOffset = (readSetting.showThumbnails.isTrue ? -UIConfig.readPageBottomThumbnailsRegionHeight : 0) -
+              UIConfig.readPageBottomSliderHeight -
+              (readSetting.enableBottomMenu.isTrue ? UIConfig.readPageBottomActionHeight : 0) -
+              bottomMargin -
+              32;
+          return AnimatedPositioned(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            bottom: state.isMenuOpen ? bottomMargin : hiddenOffset,
+            left: 12,
+            right: 12,
             child: SafeArea(
               top: false,
               bottom: false,
               left: readSetting.enableImmersiveMode.isFalse,
               right: readSetting.enableImmersiveMode.isFalse,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (readSetting.showThumbnails.isTrue) Offstage(offstage: !state.isMenuOpen, child: _buildThumbnails(context)),
-                  _buildSlider(),
-                  if (readSetting.enableBottomMenu.isTrue) _buildBottomAction(),
-                  SizedBox(height: max(MediaQuery.of(context).viewPadding.bottom, UIConfig.readPageBottomSpacingHeight)),
-                ],
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: LiquidGlassContainer(
+                    isDarkOverride: true,
+                    borderRadius: 26,
+                    blurSigma: 26,
+                    refraction: 14,
+                    chromatic: 1.6,
+                    tintOpacity: 0.58,
+                    padding: const EdgeInsets.only(top: 6, bottom: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (readSetting.showThumbnails.isTrue) Offstage(offstage: !state.isMenuOpen, child: _buildThumbnails(context)),
+                        _buildSlider(),
+                        if (readSetting.enableBottomMenu.isTrue) _buildBottomAction(),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -584,6 +642,7 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
             scrollDirection: Axis.horizontal,
             reverse: logic.isInRight2LeftDirection,
             physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             minCacheExtent: 1 * fullScreenWidth,
             initialScrollIndex: state.readPageInfo.initialIndex,
             itemCount: state.readPageInfo.pageCount,
@@ -592,47 +651,62 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
             scrollOffsetController: state.thumbnailsScrollOffsetController,
             itemBuilder: (_, index) => GetBuilder<ReadPageLogic>(
               id: logic.thumbnailNoId,
-              builder: (_) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: UIConfig.readPageThumbnailHeight,
-                    width: UIConfig.readPageThumbnailWidth,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => logic.jump2ImageIndex(index),
-                      child:
-                          state.readPageInfo.mode == ReadMode.online ? _buildThumbnailInOnlineMode(context, index) : _buildThumbnailInLocalMode(context, index),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  GetBuilder<ReadPageLogic>(
-                    builder: (_) => Center(
-                      child: Container(
-                        width: 24,
+              builder: (_) => GetBuilder<ReadPageLogic>(
+                builder: (_) {
+                  final bool isCurrent = state.readPageInfo.currentImageIndex == index;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 6),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        height: UIConfig.readPageThumbnailHeight,
+                        width: UIConfig.readPageThumbnailWidth,
+                        padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: state.readPageInfo.currentImageIndex == index
-                              ? UIConfig.readPageBottomCurrentImageHighlightBackgroundColor(context)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isCurrent ? IOS27Palette.appleBlueDark : Colors.white.withValues(alpha: 0.10),
+                            width: isCurrent ? 1.5 : 0.5,
+                          ),
                         ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          (index + 1).toString(),
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: state.readPageInfo.currentImageIndex == index ? UIConfig.readPageBottomCurrentImageHighlightForegroundColor(context) : null,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => logic.jump2ImageIndex(index),
+                          child: state.readPageInfo.mode == ReadMode.online
+                              ? _buildThumbnailInOnlineMode(context, index)
+                              : _buildThumbnailInLocalMode(context, index),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          constraints: const BoxConstraints(minWidth: 26),
+                          decoration: BoxDecoration(
+                            color: isCurrent ? IOS27Palette.appleBlueDark : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            (index + 1).toString(),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              height: 1.15,
+                              fontWeight: isCurrent ? FontWeight.w600 : FontWeight.w400,
+                              color: isCurrent ? Colors.white : Colors.white.withValues(alpha: 0.72),
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  const Expanded(child: SizedBox()),
-                ],
+                      const Expanded(child: SizedBox()),
+                    ],
+                  );
+                },
               ),
             ),
-            separatorBuilder: (_, __) => const SizedBox(width: 6),
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
           ),
         ).enableMouseDrag(withScrollBar: false),
       ),
@@ -690,24 +764,37 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
       builder: (_) => SizedBox(
         height: UIConfig.readPageBottomSliderHeight,
         width: double.infinity,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(logic.isInRight2LeftDirection ? state.readPageInfo.pageCount.toString() : (state.readPageInfo.currentImageIndex + 1).toString())
-                .marginOnly(left: 36, right: 4),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ExcludeFocus(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 42,
+                child: Text(
+                  logic.isInRight2LeftDirection ? state.readPageInfo.pageCount.toString() : (state.readPageInfo.currentImageIndex + 1).toString(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ExcludeFocus(
                     child: Material(
                       color: Colors.transparent,
                       child: RotatedBox(
                         quarterTurns: logic.isInRight2LeftDirection ? 2 : 0,
-                        child: Slider(
+                        child: CupertinoSlider(
                           min: 1,
-                          max: state.readPageInfo.pageCount.toDouble(),
-                          value: state.readPageInfo.currentImageIndex + 1.0,
+                          max: max(1.0, state.readPageInfo.pageCount.toDouble()),
+                          value: (state.readPageInfo.currentImageIndex + 1.0).clamp(1.0, max(1.0, state.readPageInfo.pageCount.toDouble())),
+                          activeColor: IOS27Palette.appleBlueDark,
                           thumbColor: UIConfig.readPageForeGroundColor,
                           onChanged: logic.handleSlide,
                           onChangeEnd: logic.handleSlideEnd,
@@ -715,12 +802,23 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-            Text(logic.isInRight2LeftDirection ? (state.readPageInfo.currentImageIndex + 1).toString() : state.readPageInfo.pageCount.toString())
-                .marginOnly(right: 36, left: 4),
-          ],
+              const SizedBox(width: 4),
+              SizedBox(
+                width: 42,
+                child: Text(
+                  logic.isInRight2LeftDirection ? (state.readPageInfo.currentImageIndex + 1).toString() : state.readPageInfo.pageCount.toString(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -728,6 +826,11 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
 
   Widget _buildBottomAction() {
     final ReadDirection effectiveDirection = logic.effectiveReadDirection;
+    final ShapeBorder popupShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.12), width: 0.5),
+    );
+    final Color popupColor = const Color(0xFF242426).withValues(alpha: 0.96);
 
     return SizedBox(
       height: UIConfig.readPageBottomActionHeight,
@@ -739,10 +842,15 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
             color: Colors.transparent,
             child: PopupMenuButton<ReadDirection>(
               initialValue: effectiveDirection,
-              icon: const Icon(Icons.height, color: UIConfig.readPageButtonColor),
+              shape: popupShape,
+              color: popupColor,
+              icon: const Icon(CupertinoIcons.arrow_up_arrow_down, size: 20, color: UIConfig.readPageButtonColor),
               itemBuilder: (_) => ReadDirection.values
                   .map(
-                    (e) => PopupMenuItem<ReadDirection>(child: Text(e.name.tr), value: e),
+                    (e) => PopupMenuItem<ReadDirection>(
+                      value: e,
+                      child: Text(e.name.tr, style: const TextStyle(color: Colors.white)),
+                    ),
                   )
                   .toList(),
               onSelected: (ReadDirection value) => logic.saveReadDirection(value),
@@ -752,10 +860,15 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
             color: Colors.transparent,
             child: PopupMenuButton<DeviceDirection>(
               initialValue: readSetting.deviceDirection.value,
-              icon: const Icon(Icons.screen_rotation, color: UIConfig.readPageButtonColor),
+              shape: popupShape,
+              color: popupColor,
+              icon: const Icon(CupertinoIcons.device_phone_portrait, size: 20, color: UIConfig.readPageButtonColor),
               itemBuilder: (_) => DeviceDirection.values
                   .map(
-                    (e) => PopupMenuItem<DeviceDirection>(child: Text(e.name.tr), value: e),
+                    (e) => PopupMenuItem<DeviceDirection>(
+                      value: e,
+                      child: Text(e.name.tr, style: const TextStyle(color: Colors.white)),
+                    ),
                   )
                   .toList(),
               onSelected: (DeviceDirection value) {
@@ -764,17 +877,12 @@ class _ReadPageBodyState extends State<_ReadPageBody> with ScrollStatusListener,
               },
             ),
           ),
-          GestureDetector(
-            child: AbsorbPointer(
-              child: Material(
-                color: Colors.transparent,
-                child: PopupMenuButton(
-                  icon: const Icon(Icons.settings, color: UIConfig.readPageButtonColor),
-                  itemBuilder: (_) => [],
-                ),
-              ),
+          Material(
+            color: Colors.transparent,
+            child: IconButton(
+              icon: const Icon(CupertinoIcons.gear_solid, size: 21, color: UIConfig.readPageButtonColor),
+              onPressed: () => logic.openReadSetting(context),
             ),
-            onTap: () => logic.openReadSetting(context),
           ),
         ],
       ),

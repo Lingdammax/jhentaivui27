@@ -1,9 +1,12 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_draggable_gridview/flutter_draggable_gridview.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/mixin/scroll_to_top_page_mixin.dart';
 import 'package:jhentai/src/pages/download/download_base_page.dart';
 import 'package:jhentai/src/service/local_gallery_service.dart';
+import 'package:jhentai/src/setting/style_setting.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:path/path.dart';
 
 import '../../../../utils/toast_util.dart';
@@ -23,32 +26,25 @@ class LocalGalleryGridPage extends StatelessWidget with Scroll2TopPageMixin, Gri
 
   @override
   AppBar buildAppBar(BuildContext context) {
-    return AppBar(
-      centerTitle: true,
-      leading: IconButton(
-        icon: const Icon(Icons.help),
-        onPressed: () => toast((GetPlatform.isIOS || GetPlatform.isMacOS) ? 'localGalleryHelpInfo4iOSAndMacOS'.tr : 'localGalleryHelpInfo'.tr, isShort: false),
-      ),
-      titleSpacing: 0,
+    final Widget helpButton = LiquidGlassIconButton(
+      size: 36,
+      icon: const Icon(CupertinoIcons.question_circle, size: 19),
+      onPressed: () => toast((GetPlatform.isIOS || GetPlatform.isMacOS) ? 'localGalleryHelpInfo4iOSAndMacOS'.tr : 'localGalleryHelpInfo'.tr, isShort: false),
+    );
+    final Widget? navLeading = buildDownloadLeadingButton(context);
+
+    return buildDownloadGlassAppBar(
+      context,
+      leading: styleSetting.isInV2Layout ? navLeading : helpButton,
       title: DownloadPageSegmentControl(galleryType: galleryType),
       actions: [
-        PopupMenuButton(
+        if (styleSetting.isInV2Layout) helpButton,
+        buildDownloadGlassPopupMenu<int>(
+          context,
           itemBuilder: (context) {
             return [
-              PopupMenuItem(
-                value: 0,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [const Icon(Icons.view_list), const SizedBox(width: 12), Text('switch2ListMode'.tr)],
-                ),
-              ),
-              PopupMenuItem(
-                value: 1,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [const Icon(Icons.refresh), const SizedBox(width: 12), Text('refresh'.tr)],
-                ),
-              ),
+              buildDownloadPopupMenuItem(context, value: 0, icon: CupertinoIcons.list_bullet, label: 'switch2ListMode'.tr),
+              buildDownloadPopupMenuItem(context, value: 1, icon: CupertinoIcons.refresh, label: 'refresh'.tr),
             ];
           },
           onSelected: (value) {
@@ -81,13 +77,13 @@ class LocalGalleryGridPage extends StatelessWidget with Scroll2TopPageMixin, Gri
       groupName: logic.transformDisplayPath(logic.isAtRootPath ? groupName : relative(groupName, from: state.currentGroup)),
       contentSize: null,
       widgets: const [],
-      emptyIcon: state.isAtRoot ? Icons.folder_special : null,
+      emptyIcon: state.isAtRoot ? CupertinoIcons.tray_full_fill : null,
       onTap: () => logic.enterGroup(groupName),
     );
   }
 
   @override
-  GridGallery galleryBuilder(BuildContext context, LocalGallery gallery, bool inEditMode) {
+  Widget galleryBuilder(BuildContext context, LocalGallery gallery, bool inEditMode) {
     return GridGallery(
       title: gallery.title,
       widget: buildGalleryImage(gallery.cover),

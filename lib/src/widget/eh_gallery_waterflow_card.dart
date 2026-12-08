@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:animate_do/animate_do.dart';
 import 'package:blur/blur.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:get/get.dart';
@@ -161,10 +162,10 @@ class EHGalleryWaterFlowCard extends StatelessWidget {
           containerColor: UIConfig.waterFallFlowCardBackGroundColor(context),
           heroTag: gallery.blockedByLocalRules ? null : gallery.cover,
           borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(listMode == ListMode.waterfallFlowBig ? 12 : 8),
-            topRight: Radius.circular(listMode == ListMode.waterfallFlowBig ? 12 : 8),
-            bottomLeft: Radius.circular(listMode == ListMode.waterfallFlowBig || listMode == ListMode.waterfallFlowMedium ? 0 : 8),
-            bottomRight: Radius.circular(listMode == ListMode.waterfallFlowBig || listMode == ListMode.waterfallFlowMedium ? 0 : 8),
+            topLeft: Radius.circular(listMode == ListMode.waterfallFlowBig ? 18 : 14),
+            topRight: Radius.circular(listMode == ListMode.waterfallFlowBig ? 18 : 14),
+            bottomLeft: Radius.circular(listMode == ListMode.waterfallFlowBig || listMode == ListMode.waterfallFlowMedium ? 0 : 14),
+            bottomRight: Radius.circular(listMode == ListMode.waterfallFlowBig || listMode == ListMode.waterfallFlowMedium ? 0 : 14),
           ),
         );
       },
@@ -185,9 +186,9 @@ class EHGalleryWaterFlowCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDownloadIcon() => const Icon(Icons.download, size: 10);
+  Widget _buildDownloadIcon() => const Icon(CupertinoIcons.arrow_down_circle_fill, size: 11);
 
-  Widget _buildFavoriteIcon() => Icon(Icons.favorite, size: 10, color: UIConfig.favoriteTagColor[gallery.favoriteTagIndex!]);
+  Widget _buildFavoriteIcon() => Icon(CupertinoIcons.heart_fill, size: 10, color: UIConfig.favoriteTagColor[gallery.favoriteTagIndex!]);
 
   Widget _buildPageCount() => Text(gallery.pageCount.toString() + 'P', style: const TextStyle(fontSize: 9));
 
@@ -201,7 +202,8 @@ class EHGalleryWaterFlowCard extends StatelessWidget {
       allowHalfRating: true,
       itemSize: 11,
       ignoreGestures: true,
-      itemBuilder: (context, _) => Icon(Icons.star, color: gallery.hasRated ? UIConfig.galleryRatingStarRatedColor(context) : UIConfig.galleryRatingStarColor),
+      itemBuilder: (context, _) =>
+          Icon(CupertinoIcons.star_fill, color: gallery.hasRated ? UIConfig.galleryRatingStarRatedColor(context) : UIConfig.galleryRatingStarColor),
       onRatingUpdate: (_) {},
     );
   }

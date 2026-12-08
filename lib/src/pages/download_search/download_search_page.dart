@@ -1,11 +1,16 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/database/database.dart';
 import 'package:jhentai/src/extension/widget_extension.dart';
+import 'package:jhentai/src/pages/download/download_base_page.dart';
 import 'package:jhentai/src/pages/download_search/download_search_state.dart';
 import 'package:jhentai/src/service/archive_download_service.dart';
 import 'package:jhentai/src/widget/eh_image.dart';
 import 'package:jhentai/src/widget/eh_wheel_speed_controller.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:waterfall_flow/waterfall_flow.dart';
 
 import '../../config/ui_config.dart';
@@ -30,67 +35,157 @@ class DownloadSearchPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: Text('search'.tr)),
-      body: Column(
-        children: [
-          _buildSearchField(),
-          const SizedBox(height: 10),
-          Expanded(child: _buildBody()),
-        ],
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(title: Text('search'.tr)),
+      body: Builder(
+        builder: (bodyContext) {
+          final double topPadding = MediaQuery.paddingOf(bodyContext).top;
+          return Stack(
+            children: [
+              _buildBody(bodyContext, topOffset: topPadding + 64),
+              Positioned(
+                top: topPadding + 8,
+                left: 14,
+                right: 14,
+                child: _buildSearchField(bodyContext),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildSearchField() {
+  Widget _buildSearchField(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+    final Color accent = Theme.of(context).colorScheme.primary;
+
     return GetBuilder<DownloadSearchLogic>(
       id: logic.searchFieldId,
-      builder: (_) => TextField(
-        controller: logic.textEditingController,
-        textInputAction: TextInputAction.search,
-        textAlignVertical: TextAlignVertical.center,
-        focusNode: logic.searchFocusNode,
-        onTapOutside: (_) => logic.searchFocusNode.unfocus(),
-        decoration: InputDecoration(
-          isDense: true,
-          contentPadding: EdgeInsets.zero,
-          prefixIcon: FutureBuilder(
-            future: state.searchTypeCompleter.future,
-            builder: (_, __) => !state.searchTypeCompleter.isCompleted
-                ? const SizedBox()
-                : TextButton(child: Text(state.searchType.desc.tr), onPressed: logic.toggleSearchType),
-          ),
-          prefixIconConstraints: const BoxConstraints(minWidth: 52),
-          suffixIcon: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(child: const Icon(Icons.cancel), onTap: logic.handleTapClearButton),
-          ),
+      builder: (_) => LiquidGlassContainer(
+        height: 46,
+        borderRadius: 23,
+        blurSigma: 22,
+        refraction: 12,
+        chromatic: 1.4,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            FutureBuilder(
+              future: state.searchTypeCompleter.future,
+              builder: (_, __) => !state.searchTypeCompleter.isCompleted
+                  ? const SizedBox(width: 8)
+                  : MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          logic.toggleSearchType();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: isDark ? 0.24 : 0.13),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: accent.withValues(alpha: 0.30), width: 0.5),
+                          ),
+                          child: Text(
+                            state.searchType.desc.tr,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: accent,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: TextField(
+                controller: logic.textEditingController,
+                textInputAction: TextInputAction.search,
+                textAlignVertical: TextAlignVertical.center,
+                focusNode: logic.searchFocusNode,
+                onTapOutside: (_) => logic.searchFocusNode.unfocus(),
+                style: TextStyle(
+                  fontSize: 15,
+                  color: IOS27Palette.label(context),
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                  hintText: 'search'.tr,
+                  hintStyle: TextStyle(
+                    fontSize: 15,
+                    color: IOS27Palette.tertiaryLabel(context),
+                  ),
+                ),
+                onChanged: logic.handleSearchFieldChanged,
+              ),
+            ),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  logic.handleTapClearButton();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    CupertinoIcons.clear_circled_solid,
+                    size: 18,
+                    color: IOS27Palette.tertiaryLabel(context),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        onChanged: logic.handleSearchFieldChanged,
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context, {required double topOffset}) {
     return GetBuilder<DownloadSearchLogic>(
       id: logic.bodyId,
       builder: (_) => EHWheelSpeedController(
         controller: logic.scrollController,
         child: CustomScrollView(
           controller: logic.scrollController,
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           scrollBehavior: UIConfig.scrollBehaviourWithScrollBarWithMouse,
           slivers: [
-            SliverList.separated(
-              itemBuilder: (context, index) => _buildGallery(context, state.galleries[index]),
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemCount: state.galleries.length,
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 10)),
-            SliverList.separated(
-              itemBuilder: (context, index) => _buildArchive(context, state.archives[index]),
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemCount: state.archives.length,
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 10)),
+            SliverToBoxAdapter(child: SizedBox(height: topOffset)),
+            if (state.galleries.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                sliver: SliverList.separated(
+                  itemBuilder: (context, index) => _buildGallery(context, state.galleries[index]),
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemCount: state.galleries.length,
+                ),
+              ),
+            if (state.galleries.isNotEmpty && state.archives.isNotEmpty) const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            if (state.archives.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                sliver: SliverList.separated(
+                  itemBuilder: (context, index) => _buildArchive(context, state.archives[index]),
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemCount: state.archives.length,
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 108)),
           ],
         ),
       ),
@@ -98,70 +193,67 @@ class DownloadSearchPage extends StatelessWidget {
   }
 
   Widget _buildGallery(BuildContext context, GallerySearchVO gallery) {
-    return SizedBox(
-      height: 160,
-      child: GetBuilder<GalleryDownloadService>(
-        id: '${galleryDownloadService.galleryDownloadProgressId}::${gallery.gid}',
-        builder: (_) {
-          GalleryImage? cover = galleryDownloadService.galleryDownloadInfos[gallery.gid]?.coverImage;
-          GalleryDownloadProgress? downloadProgress = galleryDownloadService.galleryDownloadInfos[gallery.gid]?.downloadProgress;
-          String? groupName = galleryDownloadService.galleryDownloadInfos[gallery.gid]?.group;
+    return Container(
+      height: 168,
+      decoration: buildDownloadCardDecoration(context),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(IOS27Palette.cardRadius),
+        child: GetBuilder<GalleryDownloadService>(
+          id: '${galleryDownloadService.galleryDownloadProgressId}::${gallery.gid}',
+          builder: (_) {
+            GalleryDownloadProgress? downloadProgress = galleryDownloadService.galleryDownloadInfos[gallery.gid]?.downloadProgress;
+            String? groupName = galleryDownloadService.galleryDownloadInfos[gallery.gid]?.group;
 
-          return Row(
-            children: [
-              _buildGalleryCover(gallery, context),
-              const SizedBox(width: 6),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => logic.goToGalleryReadPage(gallery),
-                  onLongPressStart: (details) => logic.onLongPressGallery(context, gallery, position: details.globalPosition),
-                  onSecondaryTapDown: (details) => logic.onLongPressGallery(context, gallery, position: details.globalPosition),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildGalleryTitle(gallery),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            return Row(
+              children: [
+                _buildGalleryCover(gallery, context),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => logic.goToGalleryReadPage(gallery),
+                    onLongPressStart: (details) => logic.onLongPressGallery(context, gallery, position: details.globalPosition),
+                    onSecondaryTapDown: (details) => logic.onLongPressGallery(context, gallery, position: details.globalPosition),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4, right: 12, top: 8, bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          _buildGalleryTitle(context, gallery),
                           _buildGalleryUploader(gallery, context),
+                          const SizedBox(height: 4),
+                          Expanded(child: buildTags(context, gallery.tags)),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              EHGalleryCategoryTag(category: gallery.category),
+                              const Expanded(child: SizedBox()),
+                              _buildGalleryIsOriginal(context, gallery),
+                              _buildGallerySuperResolutionLabel(context, gallery),
+                              _buildGalleryPublishTime(gallery, context),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              _buildGalleryGroup(groupName, context),
+                              const Expanded(child: SizedBox()),
+                              _buildGalleryDownloadProgressText(downloadProgress, context),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          _buildGalleryDownloadProgressIndicator(downloadProgress, context),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Expanded(child: buildTags(context, gallery.tags)),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          EHGalleryCategoryTag(category: gallery.category),
-                          const Expanded(child: SizedBox()),
-                          _buildGalleryIsOriginal(context, gallery),
-                          const SizedBox(width: 6),
-                          _buildGallerySuperResolutionLabel(context, gallery),
-                          const SizedBox(width: 6),
-                          _buildGalleryPublishTime(gallery, context),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const SizedBox(width: 2),
-                          _buildGalleryGroup(groupName, context),
-                          const Expanded(child: SizedBox()),
-                          _buildGalleryDownloadProgressText(downloadProgress, context),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      _buildGalleryDownloadProgressIndicator(downloadProgress, context),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
-    ).paddingOnly(left: 4, right: 16);
+    );
   }
 
   Text _buildGalleryPublishTime(GallerySearchVO gallery, BuildContext context) {
@@ -169,52 +261,68 @@ class DownloadSearchPage extends StatelessWidget {
       DateUtil.transformUtc2LocalTimeString(gallery.publishTime),
       style: TextStyle(
         fontSize: UIConfig.galleryCardTextSize,
-        color: UIConfig.galleryCardTextColor(context),
+        color: IOS27Palette.secondaryLabel(context),
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
   }
 
   Widget _buildGalleryCover(GallerySearchVO gallery, BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => toRoute(
-        Routes.details,
-        arguments: DetailsPageArgument(galleryUrl: GalleryUrl.parse(gallery.galleryUrl)),
-      ),
-      child: GetBuilder<GalleryDownloadService>(
-        id: '${galleryDownloadService.downloadImageUrlId}::${gallery.gid}::0',
-        builder: (_) {
-          GalleryImage? image = galleryDownloadService.galleryDownloadInfos[gallery.gid]?.coverImage;
+    const double coverWidth = UIConfig.downloadSearchPageCoverWidth - 10;
+    const double coverHeight = 156;
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => toRoute(
+          Routes.details,
+          arguments: DetailsPageArgument(galleryUrl: GalleryUrl.parse(gallery.galleryUrl)),
+        ),
+        child: GetBuilder<GalleryDownloadService>(
+          id: '${galleryDownloadService.downloadImageUrlId}::${gallery.gid}::0',
+          builder: (_) {
+            GalleryImage? image = galleryDownloadService.galleryDownloadInfos[gallery.gid]?.coverImage;
 
-          /// cover is the first image, if we haven't downloaded first image, then return a [UIConfig.loadingAnimation]
-          if (image?.downloadStatus != DownloadStatus.downloaded) {
-            return SizedBox(
-              width: UIConfig.downloadSearchPageCoverWidth,
-              height: UIConfig.downloadSearchPageCoverHeight,
-              child: Center(child: UIConfig.loadingAnimation(context)),
+            /// cover is the first image, if we haven't downloaded first image, then return a [UIConfig.loadingAnimation]
+            if (image?.downloadStatus != DownloadStatus.downloaded) {
+              return Container(
+                width: coverWidth,
+                height: coverHeight,
+                decoration: BoxDecoration(
+                  color: IOS27Palette.fill(context).withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(IOS27Palette.innerMediaRadius),
+                ),
+                child: Center(child: UIConfig.loadingAnimation(context)),
+              );
+            }
+
+            return EHImage(
+              galleryImage: image!,
+              containerWidth: coverWidth,
+              containerHeight: coverHeight,
+              containerColor: IOS27Palette.cardSurface(context),
+              borderRadius: BorderRadius.circular(IOS27Palette.innerMediaRadius),
+              fit: BoxFit.cover,
+              maxBytes: 2 * 1024 * 1024,
             );
-          }
-
-          return EHImage(
-            galleryImage: image!,
-            containerWidth: UIConfig.downloadSearchPageCoverWidth,
-            containerHeight: UIConfig.downloadSearchPageCoverHeight,
-            containerColor: UIConfig.galleryCardBackGroundColor(context),
-            borderRadius: BorderRadius.circular(UIConfig.downloadPageCardBorderRadius),
-            fit: BoxFit.fitWidth,
-            maxBytes: 2 * 1024 * 1024,
-          );
-        },
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildGalleryTitle(GallerySearchVO gallery) {
+  Widget _buildGalleryTitle(BuildContext context, GallerySearchVO gallery) {
     return Text(
       gallery.title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: UIConfig.galleryCardTitleSize, height: 1.2),
+      style: TextStyle(
+        fontSize: UIConfig.galleryCardTitleSize,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.25,
+        height: 1.2,
+        color: IOS27Palette.label(context),
+      ),
     );
   }
 
@@ -225,11 +333,14 @@ class DownloadSearchPage extends StatelessWidget {
 
     return Text(
       gallery.uploader!,
-      style: TextStyle(fontSize: UIConfig.galleryCardTextSize, color: UIConfig.galleryCardTextColor(context)),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: UIConfig.galleryCardTextSize, color: IOS27Palette.secondaryLabel(context)),
     );
   }
 
   Widget buildTags(BuildContext context, List<TagData> tags) {
+    final bool isDark = IOS27Palette.isDark(context);
     return Center(
       child: SizedBox(
         height: 44,
@@ -243,16 +354,17 @@ class DownloadSearchPage extends StatelessWidget {
           itemCount: tags.length,
           itemBuilder: (_, int index) => Container(
             decoration: BoxDecoration(
-              color: UIConfig.ehTagBackGroundColor(context),
-              borderRadius: BorderRadius.circular(8),
+              color: IOS27Palette.fill(context).withValues(alpha: isDark ? 0.72 : 0.75),
+              borderRadius: BorderRadius.circular(7),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 7),
             alignment: Alignment.center,
             child: Text(
               tags[index].tagName ?? tags[index].key,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, height: 1, color: UIConfig.ehTagTextColor(context)),
+              strutStyle: const StrutStyle(fontSize: 11, height: 1.15, forceStrutHeight: true),
+              style: TextStyle(fontSize: 11, height: 1.15, color: IOS27Palette.label(context)),
             ),
           ),
         ).enableMouseDrag(withScrollBar: false),
@@ -266,16 +378,10 @@ class DownloadSearchPage extends StatelessWidget {
       return const SizedBox();
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: UIConfig.resumePauseButtonColor(context)),
-      ),
-      child: Text(
-        'original'.tr,
-        style: TextStyle(color: UIConfig.resumePauseButtonColor(context), fontWeight: FontWeight.bold, fontSize: 9),
-      ),
+    return buildDownloadMicroBadge(
+      context,
+      label: 'original'.tr,
+      margin: const EdgeInsets.only(right: 6),
     );
   }
 
@@ -289,25 +395,18 @@ class DownloadSearchPage extends StatelessWidget {
           return const SizedBox();
         }
 
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            borderRadius: superResolutionInfo.status == SuperResolutionStatus.success ? null : BorderRadius.circular(4),
-            border: Border.all(color: UIConfig.resumePauseButtonColor(context)),
-            shape: superResolutionInfo.status == SuperResolutionStatus.success ? BoxShape.circle : BoxShape.rectangle,
-          ),
-          child: Text(
-            superResolutionInfo.status == SuperResolutionStatus.paused
+        final String text = superResolutionInfo.status == SuperResolutionStatus.paused
+            ? 'AI'
+            : superResolutionInfo.status == SuperResolutionStatus.success
                 ? 'AI'
-                : superResolutionInfo.status == SuperResolutionStatus.success
-                    ? 'AI'
-                    : 'AI(${superResolutionInfo.imageStatuses.fold<int>(0, (previousValue, element) => previousValue + (element == SuperResolutionStatus.success ? 1 : 0))}/${superResolutionInfo.imageStatuses.length})',
-            style: TextStyle(
-              fontSize: 9,
-              color: UIConfig.resumePauseButtonColor(context),
-              decoration: superResolutionInfo.status == SuperResolutionStatus.paused ? TextDecoration.lineThrough : null,
-            ),
-          ),
+                : 'AI(${superResolutionInfo.imageStatuses.fold<int>(0, (previousValue, element) => previousValue + (element == SuperResolutionStatus.success ? 1 : 0))}/${superResolutionInfo.imageStatuses.length})';
+
+        return buildDownloadMicroBadge(
+          context,
+          label: text,
+          color: IOS27Palette.applePurple,
+          strikeThrough: superResolutionInfo.status == SuperResolutionStatus.paused,
+          margin: const EdgeInsets.only(right: 6),
         );
       },
     );
@@ -320,7 +419,11 @@ class DownloadSearchPage extends StatelessWidget {
 
     return Text(
       '${downloadProgress.curCount}/${downloadProgress.totalCount}',
-      style: TextStyle(fontSize: UIConfig.downloadPageCardTextSize, color: UIConfig.downloadPageCardTextColor(context)),
+      style: TextStyle(
+        fontSize: UIConfig.downloadPageCardTextSize,
+        color: IOS27Palette.secondaryLabel(context),
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
   }
 
@@ -329,11 +432,17 @@ class DownloadSearchPage extends StatelessWidget {
       return const SizedBox();
     }
 
-    return SizedBox(
-      height: UIConfig.downloadPageProgressIndicatorHeight,
+    final double progress = downloadProgress.totalCount > 0
+        ? (downloadProgress.curCount / downloadProgress.totalCount).clamp(0.0, 1.0)
+        : 0.0;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(99),
       child: LinearProgressIndicator(
-        value: downloadProgress.curCount / downloadProgress.totalCount,
-        color: UIConfig.downloadPageProgressIndicatorColor(context),
+        minHeight: 3.5,
+        value: progress,
+        backgroundColor: IOS27Palette.fill(context),
+        valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
       ),
     );
   }
@@ -341,94 +450,108 @@ class DownloadSearchPage extends StatelessWidget {
   Widget _buildGalleryGroup(String? groupName, BuildContext context) {
     return Text(
       '${'gallery'.tr} > $groupName',
-      style: TextStyle(fontSize: UIConfig.downloadPageCardTextSize, color: UIConfig.downloadPageCardTextColor(context)),
+      style: TextStyle(fontSize: UIConfig.downloadPageCardTextSize, color: IOS27Palette.secondaryLabel(context)),
     );
   }
 
   Widget _buildArchive(BuildContext context, ArchiveSearchVO archive) {
-    return SizedBox(
-      height: 160,
-      child: GetBuilder<ArchiveDownloadService>(
-        id: '${ArchiveDownloadService.archiveStatusId}::${archive.gid}',
-        builder: (_) {
-          ArchiveDownloadInfo? archiveDownloadInfo = archiveDownloadService.archiveDownloadInfos[archive.gid];
-          String? groupName = archiveDownloadInfo?.group;
+    return Container(
+      height: 168,
+      decoration: buildDownloadCardDecoration(context),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(IOS27Palette.cardRadius),
+        child: GetBuilder<ArchiveDownloadService>(
+          id: '${ArchiveDownloadService.archiveStatusId}::${archive.gid}',
+          builder: (_) {
+            ArchiveDownloadInfo? archiveDownloadInfo = archiveDownloadService.archiveDownloadInfos[archive.gid];
+            String? groupName = archiveDownloadInfo?.group;
 
-          return Row(
-            children: [
-              _buildArchiveCover(archive, context),
-              const SizedBox(width: 6),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => logic.goToArchiveReadPage(archive),
-                  onLongPressStart: (details) => logic.onLongPressArchive(context, archive, position: details.globalPosition),
-                  onSecondaryTapDown: (details) => logic.onLongPressArchive(context, archive, position: details.globalPosition),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildArchiveTitle(archive),
-                      _buildArchiveUploader(archive, context),
-                      Expanded(child: buildTags(context, archive.tags)),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            return Row(
+              children: [
+                _buildArchiveCover(archive, context),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => logic.goToArchiveReadPage(archive),
+                    onLongPressStart: (details) => logic.onLongPressArchive(context, archive, position: details.globalPosition),
+                    onSecondaryTapDown: (details) => logic.onLongPressArchive(context, archive, position: details.globalPosition),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4, right: 12, top: 8, bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          EHGalleryCategoryTag(category: archive.category),
-                          const Expanded(child: SizedBox()),
-                          _buildArchiveIsOriginal(context, archive),
-                          const SizedBox(width: 6),
-                          _buildArchiveSuperResolutionLabel(context, archive),
-                          const SizedBox(width: 6),
-                          _buildArchivePublishTime(context, archive),
+                          _buildArchiveTitle(context, archive),
+                          _buildArchiveUploader(archive, context),
+                          const SizedBox(height: 4),
+                          Expanded(child: buildTags(context, archive.tags)),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              EHGalleryCategoryTag(category: archive.category),
+                              const Expanded(child: SizedBox()),
+                              _buildArchiveIsOriginal(context, archive),
+                              _buildArchiveSuperResolutionLabel(context, archive),
+                              _buildArchivePublishTime(context, archive),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              _buildArchiveGroup(groupName, context),
+                              const Expanded(child: SizedBox()),
+                              _buildArchiveDownloadProgressText(archive, archiveDownloadInfo, context),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          _buildArchiveDownloadProgressIndicator(archive, archiveDownloadInfo, context),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const SizedBox(width: 2),
-                          _buildArchiveGroup(groupName, context),
-                          const Expanded(child: SizedBox()),
-                          _buildArchiveDownloadProgressText(archive, archiveDownloadInfo, context),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      _buildArchiveDownloadProgressIndicator(archive, archiveDownloadInfo, context),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
-    ).paddingOnly(left: 4, right: 16);
-  }
-
-  Widget _buildArchiveCover(ArchiveSearchVO archive, BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => toRoute(
-        Routes.details,
-        arguments: DetailsPageArgument(galleryUrl: GalleryUrl.parse(archive.galleryUrl)),
-      ),
-      child: EHImage(
-        galleryImage: GalleryImage(url: archive.coverUrl),
-        containerWidth: UIConfig.downloadSearchPageCoverWidth,
-        containerHeight: UIConfig.downloadSearchPageCoverHeight,
-        containerColor: UIConfig.galleryCardBackGroundColor(context),
-        borderRadius: BorderRadius.circular(UIConfig.downloadPageCardBorderRadius),
-        fit: BoxFit.fitWidth,
-        maxBytes: 2 * 1024 * 1024,
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildArchiveTitle(ArchiveSearchVO archive) {
+  Widget _buildArchiveCover(ArchiveSearchVO archive, BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => toRoute(
+          Routes.details,
+          arguments: DetailsPageArgument(galleryUrl: GalleryUrl.parse(archive.galleryUrl)),
+        ),
+        child: EHImage(
+          galleryImage: GalleryImage(url: archive.coverUrl),
+          containerWidth: UIConfig.downloadSearchPageCoverWidth - 10,
+          containerHeight: 156,
+          containerColor: IOS27Palette.cardSurface(context),
+          borderRadius: BorderRadius.circular(IOS27Palette.innerMediaRadius),
+          fit: BoxFit.cover,
+          maxBytes: 2 * 1024 * 1024,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildArchiveTitle(BuildContext context, ArchiveSearchVO archive) {
     return Text(
       archive.title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: UIConfig.galleryCardTitleSize, height: 1.2),
+      style: TextStyle(
+        fontSize: UIConfig.galleryCardTitleSize,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.25,
+        height: 1.2,
+        color: IOS27Palette.label(context),
+      ),
     );
   }
 
@@ -439,7 +562,9 @@ class DownloadSearchPage extends StatelessWidget {
 
     return Text(
       archive.uploader!,
-      style: TextStyle(fontSize: UIConfig.galleryCardTextSize, color: UIConfig.galleryCardTextColor(context)),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: UIConfig.galleryCardTextSize, color: IOS27Palette.secondaryLabel(context)),
     );
   }
 
@@ -449,16 +574,10 @@ class DownloadSearchPage extends StatelessWidget {
       return const SizedBox();
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: UIConfig.resumePauseButtonColor(context)),
-      ),
-      child: Text(
-        'original'.tr,
-        style: TextStyle(color: UIConfig.resumePauseButtonColor(context), fontWeight: FontWeight.bold, fontSize: 9),
-      ),
+    return buildDownloadMicroBadge(
+      context,
+      label: 'original'.tr,
+      margin: const EdgeInsets.only(right: 6),
     );
   }
 
@@ -472,25 +591,18 @@ class DownloadSearchPage extends StatelessWidget {
           return const SizedBox();
         }
 
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            borderRadius: superResolutionInfo.status == SuperResolutionStatus.success ? null : BorderRadius.circular(4),
-            border: Border.all(color: UIConfig.resumePauseButtonColor(context)),
-            shape: superResolutionInfo.status == SuperResolutionStatus.success ? BoxShape.circle : BoxShape.rectangle,
-          ),
-          child: Text(
-            superResolutionInfo.status == SuperResolutionStatus.paused
+        final String text = superResolutionInfo.status == SuperResolutionStatus.paused
+            ? 'AI'
+            : superResolutionInfo.status == SuperResolutionStatus.success
                 ? 'AI'
-                : superResolutionInfo.status == SuperResolutionStatus.success
-                    ? 'AI'
-                    : 'AI(${superResolutionInfo.imageStatuses.fold<int>(0, (previousValue, element) => previousValue + (element == SuperResolutionStatus.success ? 1 : 0))}/${superResolutionInfo.imageStatuses.length})',
-            style: TextStyle(
-              fontSize: 9,
-              color: UIConfig.resumePauseButtonColor(context),
-              decoration: superResolutionInfo.status == SuperResolutionStatus.paused ? TextDecoration.lineThrough : null,
-            ),
-          ),
+                : 'AI(${superResolutionInfo.imageStatuses.fold<int>(0, (previousValue, element) => previousValue + (element == SuperResolutionStatus.success ? 1 : 0))}/${superResolutionInfo.imageStatuses.length})';
+
+        return buildDownloadMicroBadge(
+          context,
+          label: text,
+          color: IOS27Palette.applePurple,
+          strikeThrough: superResolutionInfo.status == SuperResolutionStatus.paused,
+          margin: const EdgeInsets.only(right: 6),
         );
       },
     );
@@ -499,14 +611,18 @@ class DownloadSearchPage extends StatelessWidget {
   Widget _buildArchivePublishTime(BuildContext context, ArchiveSearchVO archive) {
     return Text(
       DateUtil.transformUtc2LocalTimeString(archive.publishTime),
-      style: TextStyle(fontSize: UIConfig.downloadPageCardTextSize, color: UIConfig.downloadPageCardTextColor(context)),
+      style: TextStyle(
+        fontSize: UIConfig.downloadPageCardTextSize,
+        color: IOS27Palette.secondaryLabel(context),
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
   }
 
   Widget _buildArchiveGroup(String? groupName, BuildContext context) {
     return Text(
       '${'archive'.tr} > $groupName',
-      style: TextStyle(fontSize: UIConfig.downloadPageCardTextSize, color: UIConfig.downloadPageCardTextColor(context)),
+      style: TextStyle(fontSize: UIConfig.downloadPageCardTextSize, color: IOS27Palette.secondaryLabel(context)),
     );
   }
 
@@ -519,7 +635,11 @@ class DownloadSearchPage extends StatelessWidget {
       id: '${ArchiveDownloadService.archiveSpeedComputerId}::${archive.gid}::${archive.isOriginal}',
       builder: (_) => Text(
         '${byte2String(archiveDownloadInfo.speedComputer.downloadedBytes.toDouble())}/${byte2String(archiveDownloadInfo.size.toDouble())}',
-        style: TextStyle(fontSize: UIConfig.downloadPageCardTextSize, color: UIConfig.downloadPageCardTextColor(context)),
+        style: TextStyle(
+          fontSize: UIConfig.downloadPageCardTextSize,
+          color: IOS27Palette.secondaryLabel(context),
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     );
   }
@@ -529,16 +649,25 @@ class DownloadSearchPage extends StatelessWidget {
       return const SizedBox();
     }
 
-    return SizedBox(
-      height: UIConfig.downloadPageProgressIndicatorHeight,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(99),
       child: GetBuilder<ArchiveDownloadService>(
         id: '${ArchiveDownloadService.archiveSpeedComputerId}::${archive.gid}::${archive.isOriginal}',
-        builder: (_) => LinearProgressIndicator(
-          value: archiveDownloadInfo.speedComputer.downloadedBytes / archiveDownloadInfo.size,
-          color: archiveDownloadInfo.archiveStatus.code <= ArchiveStatus.paused.code
-              ? UIConfig.downloadPageProgressPausedIndicatorColor(context)
-              : UIConfig.downloadPageProgressIndicatorColor(context),
-        ),
+        builder: (_) {
+          final double progress = archiveDownloadInfo.size > 0
+              ? (archiveDownloadInfo.speedComputer.downloadedBytes / archiveDownloadInfo.size).clamp(0.0, 1.0)
+              : 0.0;
+          return LinearProgressIndicator(
+            minHeight: 3.5,
+            value: progress,
+            backgroundColor: IOS27Palette.fill(context),
+            valueColor: AlwaysStoppedAnimation<Color>(
+              archiveDownloadInfo.archiveStatus.code <= ArchiveStatus.paused.code
+                  ? IOS27Palette.tertiaryLabel(context)
+                  : Theme.of(context).colorScheme.primary,
+            ),
+          );
+        },
       ),
     );
   }

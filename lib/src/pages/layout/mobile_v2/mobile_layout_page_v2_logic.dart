@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/extension/get_logic_extension.dart';
 import 'package:jhentai/src/extension/list_extension.dart';
+import 'package:jhentai/src/model/tab_bar_icon.dart';
 import 'package:jhentai/src/pages/layout/mobile_v2/mobile_layout_page_v2_state.dart';
 import 'package:jhentai/src/utils/route_util.dart';
 
@@ -9,6 +10,9 @@ import '../../../mixin/double_tap_to_refresh_logic_mixin.dart';
 import '../../../setting/preference_setting.dart';
 
 class MobileLayoutPageV2Logic extends GetxController with DoubleTapToRefreshLogicMixin {
+  static final ValueNotifier<bool> leftDrawerOpenNotifier = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> rightDrawerOpenNotifier = ValueNotifier<bool>(false);
+
   final String bodyId = 'bodyId';
   final String tabBarId = 'tabBarId';
   final String bottomNavigationBarId = 'bottomNavigationBarId';
@@ -39,10 +43,27 @@ class MobileLayoutPageV2Logic extends GetxController with DoubleTapToRefreshLogi
   void onClose() {
     super.onClose();
     hideBottomBarLister?.dispose();
+    simpleModeLister?.dispose();
     state.scrollController.dispose();
+    leftDrawerOpenNotifier.value = false;
+    rightDrawerOpenNotifier.value = false;
   }
 
   void handleTapTabBarButton(int index) {
+    final TabBarIconNameEnum iconName = state.icons[index].name;
+    if (preferenceSetting.hideBottomBar.isFalse) {
+      if (iconName == TabBarIconNameEnum.download) {
+        MobileLayoutPageV2State.scaffoldKey.currentState?.closeDrawer();
+        handleTapNavigationBarButton(1);
+        return;
+      }
+      if (iconName == TabBarIconNameEnum.setting) {
+        MobileLayoutPageV2State.scaffoldKey.currentState?.closeDrawer();
+        handleTapNavigationBarButton(2);
+        return;
+      }
+    }
+
     if (state.icons[index].enterNewRoute) {
       MobileLayoutPageV2State.scaffoldKey.currentState?.closeDrawer();
       toRoute(state.icons[index].routeName);
@@ -50,7 +71,8 @@ class MobileLayoutPageV2Logic extends GetxController with DoubleTapToRefreshLogi
     }
 
     // make sure we are at the home tab
-    if (state.selectedNavigationIndex != 0) {
+    final bool switchedFromOtherNavTab = state.selectedNavigationIndex != 0;
+    if (switchedFromOtherNavTab) {
       state.selectedNavigationIndex = 0;
       updateSafely([bodyId, bottomNavigationBarId]);
     }
@@ -60,9 +82,11 @@ class MobileLayoutPageV2Logic extends GetxController with DoubleTapToRefreshLogi
     int prevIndex = state.selectedDrawerTabIndex;
     state.selectedDrawerTabIndex = index;
 
+    MobileLayoutPageV2State.scaffoldKey.currentState?.closeDrawer();
     if (prevIndex != index) {
-      MobileLayoutPageV2State.scaffoldKey.currentState?.closeDrawer();
-      update([bodyId]);
+      update([bodyId, tabBarId]);
+    } else if (switchedFromOtherNavTab) {
+      update([tabBarId]);
     }
   }
 
@@ -78,7 +102,7 @@ class MobileLayoutPageV2Logic extends GetxController with DoubleTapToRefreshLogi
   void handleTapNavigationBarButton(int index) {
     if (index != state.selectedNavigationIndex) {
       state.selectedNavigationIndex = index;
-      updateSafely([bodyId, bottomNavigationBarId]);
+      updateSafely([bodyId, bottomNavigationBarId, tabBarId]);
       return;
     }
 

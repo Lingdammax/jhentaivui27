@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:jhentai/src/pages/download/mixin/basic/multi_select/multi_select_download_page_mixin.dart';
 import 'package:jhentai/src/pages/download/mixin/gallery/gallery_download_page_state_mixin.dart';
 
@@ -21,14 +21,38 @@ mixin GalleryDownloadPageMixin on StatelessWidget implements Scroll2TopPageMixin
   @override
   List<Widget> buildBottomAppBarButtons() {
     return [
-      IconButton(icon: const Icon(Icons.done_all), onPressed: galleryDownloadPageLogic.selectAllItem),
-      IconButton(icon: const Icon(Icons.play_arrow), onPressed: galleryDownloadPageLogic.handleMultiResumeTasks),
-      IconButton(icon: const Icon(Icons.pause), onPressed: galleryDownloadPageLogic.handleMultiPauseTasks),
-      IconButton(icon: const Icon(Icons.refresh), onPressed: galleryDownloadPageLogic.handleMultiReDownloadItems),
-      IconButton(icon: const Icon(Icons.bookmark), onPressed: galleryDownloadPageLogic.handleMultiChangeGroup),
-      IconButton(icon: const Icon(Icons.delete), onPressed: galleryDownloadPageLogic.handleMultiDelete),
+      MultiSelectGlassActionButton(
+        icon: CupertinoIcons.checkmark_alt_circle,
+        isAccent: true,
+        onPressed: galleryDownloadPageLogic.selectAllItem,
+      ),
+      MultiSelectGlassActionButton(
+        icon: CupertinoIcons.play_fill,
+        onPressed: galleryDownloadPageLogic.handleMultiResumeTasks,
+      ),
+      MultiSelectGlassActionButton(
+        icon: CupertinoIcons.pause_fill,
+        onPressed: galleryDownloadPageLogic.handleMultiPauseTasks,
+      ),
+      MultiSelectGlassActionButton(
+        icon: CupertinoIcons.arrow_clockwise,
+        onPressed: galleryDownloadPageLogic.handleMultiReDownloadItems,
+      ),
+      MultiSelectGlassActionButton(
+        icon: CupertinoIcons.folder,
+        onPressed: galleryDownloadPageLogic.handleMultiChangeGroup,
+      ),
+      MultiSelectGlassActionButton(
+        icon: CupertinoIcons.trash,
+        isDestructive: true,
+        onPressed: galleryDownloadPageLogic.handleMultiDelete,
+      ),
       const Expanded(child: SizedBox()),
-      IconButton(icon: const Icon(Icons.close), onPressed: multiSelectDownloadPageLogic.exitSelectMode),
+      MultiSelectGlassActionButton(
+        icon: CupertinoIcons.xmark,
+        isClose: true,
+        onPressed: multiSelectDownloadPageLogic.exitSelectMode,
+      ),
     ];
   }
 }

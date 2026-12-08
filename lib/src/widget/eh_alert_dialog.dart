@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/utils/route_util.dart';
 
@@ -16,14 +16,21 @@ class EHDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return CupertinoAlertDialog(
       title: Text(title),
-      content: content == null ? null : Text(content!),
+      content: content == null ? null : Padding(padding: const EdgeInsets.only(top: 6), child: Text(content!)),
       actions: [
-        if (showCancelButton) TextButton(onPressed: backRoute, child: Text('cancel'.tr)),
-        TextButton(child: Text('OK'.tr), onPressed: () => backRoute(result: true)),
+        if (showCancelButton)
+          CupertinoDialogAction(
+            onPressed: backRoute,
+            child: Text('cancel'.tr),
+          ),
+        CupertinoDialogAction(
+          isDefaultAction: true,
+          onPressed: () => backRoute(result: true),
+          child: Text('OK'.tr),
+        ),
       ],
-      actionsPadding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
     );
   }
 }

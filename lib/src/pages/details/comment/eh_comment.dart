@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:extended_image/extended_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:get/get.dart';
 import 'package:jhentai/src/config/ui_config.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
 import 'package:jhentai/src/extension/dio_exception_extension.dart';
 import 'package:jhentai/src/extension/widget_extension.dart';
 import 'package:jhentai/src/mixin/login_required_logic_mixin.dart';
@@ -58,8 +60,33 @@ class EHComment extends StatefulWidget {
 class _EHCommentState extends State<EHComment> {
   @override
   Widget build(BuildContext context) {
-    Widget child = Card(
-      elevation: 2,
+    final bool isDark = IOS27Palette.isDark(context);
+    final double radius = widget.inDetailPage ? 14.0 : IOS27Palette.cardRadius;
+
+    Widget child = Container(
+      decoration: BoxDecoration(
+        color: widget.inDetailPage
+            ? IOS27Palette.fill(context).withValues(alpha: isDark ? 0.55 : 0.48)
+            : IOS27Palette.cardSurface(context),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.045),
+          width: 0.5,
+        ),
+        boxShadow: (!widget.inDetailPage && !isDark)
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.inDetailPage ? 12 : 14,
+        vertical: widget.inDetailPage ? 9 : 11,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -74,7 +101,7 @@ class _EHCommentState extends State<EHComment> {
               inDetailPage: widget.inDetailPage,
               onBlockUser: widget.onBlockUser,
               element: widget.comment.content,
-            ).paddingOnly(top: 4, bottom: 8),
+            ).paddingOnly(top: 5, bottom: 8),
           ),
           _EHCommentFooter(
             inDetailPage: widget.inDetailPage,
@@ -90,7 +117,7 @@ class _EHCommentState extends State<EHComment> {
             handleTapUpdateCommentButton: widget.handleTapUpdateCommentButton,
           ),
         ],
-      ).paddingOnly(left: 8, right: 8, top: 8, bottom: 6),
+      ),
     );
 
     if (widget.inDetailPage && widget.onBlockUser != null) {
@@ -290,7 +317,7 @@ class _EHCommentTextBody extends StatelessWidget {
                       return Center(child: UIConfig.loadingAnimation(context));
                     case LoadState.failed:
                       return Center(
-                        child: GestureDetector(child: const Icon(Icons.sentiment_very_dissatisfied), onTap: state.reLoadImage),
+                        child: GestureDetector(child: const Icon(CupertinoIcons.exclamationmark_triangle), onTap: state.reLoadImage),
                       );
                     default:
                       return null;
@@ -497,7 +524,7 @@ class _EHCommentFooterState extends State<_EHCommentFooter> with LoginRequiredMi
           LikeButton(
             size: widget.inDetailPage ? UIConfig.commentButtonSizeInDetailPage : UIConfig.commentButtonSizeInCommentPage,
             likeBuilder: (_) => Icon(
-              Icons.thumb_up,
+              widget.votedUp ? CupertinoIcons.hand_thumbsup_fill : CupertinoIcons.hand_thumbsup,
               size: UIConfig.commentButtonSizeInDetailPage,
               color: widget.votedUp ? UIConfig.commentButtonVotedColor(context) : UIConfig.commentButtonColor(context),
             ),
@@ -506,7 +533,7 @@ class _EHCommentFooterState extends State<_EHCommentFooter> with LoginRequiredMi
           LikeButton(
             size: widget.inDetailPage ? UIConfig.commentButtonSizeInDetailPage : UIConfig.commentButtonSizeInCommentPage,
             likeBuilder: (_) => Icon(
-              Icons.thumb_down,
+              widget.votedDown ? CupertinoIcons.hand_thumbsdown_fill : CupertinoIcons.hand_thumbsdown,
               size: UIConfig.commentButtonSizeInDetailPage,
               color: widget.votedDown ? UIConfig.commentButtonVotedColor(context) : UIConfig.commentButtonColor(context),
             ),
@@ -517,7 +544,7 @@ class _EHCommentFooterState extends State<_EHCommentFooter> with LoginRequiredMi
         if (!widget.inDetailPage && widget.fromMe)
           GestureDetector(
             onTap: () => widget.handleTapUpdateCommentButton?.call(widget.commentId),
-            child: const Icon(Icons.edit_note, size: UIConfig.commentButtonSizeInCommentPage),
+            child: Icon(CupertinoIcons.pencil, size: UIConfig.commentButtonSizeInCommentPage, color: IOS27Palette.secondaryLabel(context)),
           ),
 
         GestureDetector(

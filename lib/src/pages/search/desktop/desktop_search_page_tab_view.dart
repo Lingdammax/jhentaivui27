@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/pages/search/desktop/desktop_search_page_tab_logic.dart';
 import 'package:jhentai/src/pages/search/desktop/desktop_search_page_tab_state.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
 
-import '../../../config/ui_config.dart';
 import '../../base/base_page.dart';
 import '../mixin/search_page_mixin.dart';
 import '../mixin/search_page_state_mixin.dart';
@@ -50,12 +50,20 @@ class DesktopSearchPageTabView extends BasePage<DesktopSearchPageTabLogic, Deskt
 
   Widget buildHeader(BuildContext context) {
     return Container(
-      height: UIConfig.desktopSearchBarHeight,
-      margin: const EdgeInsets.only(left: 2, right: 2),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: IOS27Palette.separator(context).withValues(alpha: 0.25),
+            width: 0.5,
+          ),
+        ),
+      ),
       child: Row(
         children: [
-          Expanded(child: buildSearchField().marginOnly(left: 8)),
-          ...buildActionButtons(compactSize: UIConfig.desktopSearchBarHeight, spacing: 4),
+          Expanded(child: buildSearchField()),
+          const SizedBox(width: 8),
+          ...buildActionButtons(compactSize: 34, spacing: 6),
         ],
       ),
     );

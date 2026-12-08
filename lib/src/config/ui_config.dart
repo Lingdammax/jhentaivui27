@@ -3,8 +3,7 @@ import 'dart:math';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:jhentai/src/setting/style_setting.dart';
-import 'package:loading_animation_widget/loading_animation_widget.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
 
 import '../utils/screen_size_util.dart';
 
@@ -41,8 +40,8 @@ class UIConfig {
 
   static const Duration defaultPageRouteTransitionDuration = Duration(milliseconds: 150);
   
-  static const Color defaultLightThemeColor = Color(0xFF6750A4);
-  static const Color defaultDarkThemeColor = Color(0xFFD0BCFF);
+  static const Color defaultLightThemeColor = IOS27Palette.appleBlueLight;
+  static const Color defaultDarkThemeColor = IOS27Palette.appleBlueDark;
 
   static const Map<String, Color> galleryCategoryColor = {
     'Doujinshi': Color(0xfffc4e4e),
@@ -100,6 +99,67 @@ class UIConfig {
     '默认': Colors.white,
   };
 
+  /// Vibrant dark-mode base hues for translucent glass namespace tags
+  static const Map<String, Color> darkTagNameSpaceColor = {
+    'language': Color(0xFFDA8FFF),
+    'artist': Color(0xFF5EE082),
+    'character': Color(0xFF8E9CFF),
+    'female': Color(0xFFBF8BFF),
+    'male': Color(0xFFFF7A85),
+    'parody': Color(0xFFFFAD66),
+    'group': Color(0xFFA98CFF),
+    'mixed': Color(0xFF64B5FF),
+    'Coser': Color(0xFFFF80D5),
+    'cosplayer': Color(0xFFFF80D5),
+    'reclass': Color(0xFFFF85B3),
+    'temp': Color(0xFFC999FF),
+    'other': Color(0xFFFF968F),
+    'location': Color(0xFF5AC8FA),
+    'default': Color(0xFFB4B4BE),
+  };
+
+  static const Map<String, Color> zhDarkTagNameSpaceColor = {
+    '语言': Color(0xFFDA8FFF),
+    '艺术家': Color(0xFF5EE082),
+    '作者': Color(0xFF5EE082),
+    '角色': Color(0xFF8E9CFF),
+    '女性': Color(0xFFBF8BFF),
+    '男性': Color(0xFFFF7A85),
+    '原作': Color(0xFFFFAD66),
+    '团队': Color(0xFFA98CFF),
+    '混合': Color(0xFF64B5FF),
+    '角色扮演者': Color(0xFFFF80D5),
+    '重新分类': Color(0xFFFF85B3),
+    '临时': Color(0xFFC999FF),
+    '其他': Color(0xFFFF968F),
+    '地点': Color(0xFF5AC8FA),
+    '默认': Color(0xFFB4B4BE),
+  };
+
+  static Color _darkTagNameSpaceAccent(String key) =>
+      zhDarkTagNameSpaceColor[key] ?? darkTagNameSpaceColor[key] ?? darkTagNameSpaceColor['default']!;
+
+  static Color tagNameSpaceBackGroundColor(BuildContext context, String key) {
+    if (IOS27Palette.isDark(context)) {
+      return _darkTagNameSpaceAccent(key).withValues(alpha: 0.22);
+    }
+    return zhTagNameSpaceColor[key] ?? tagNameSpaceColor[key] ?? tagNameSpaceColor['default']!;
+  }
+
+  static Color tagNameSpaceForegroundColor(BuildContext context, String key) {
+    if (IOS27Palette.isDark(context)) {
+      return Color.lerp(_darkTagNameSpaceAccent(key), Colors.white, 0.35)!;
+    }
+    return tagNameSpaceTextColor;
+  }
+
+  static Color? tagNameSpaceBorderColor(BuildContext context, String key) {
+    if (IOS27Palette.isDark(context)) {
+      return _darkTagNameSpaceAccent(key).withValues(alpha: 0.38);
+    }
+    return null;
+  }
+
   /// raw tag color to tag index
   static const Map<String, int> favoriteTagIndex = <String, int>{
     '000': 0,
@@ -129,7 +189,7 @@ class UIConfig {
   ];
 
   static Widget loadingAnimation(BuildContext context) =>
-      LoadingAnimationWidget.horizontalRotatingDots(color: Theme.of(context).colorScheme.onSurfaceVariant, size: 32);
+      CupertinoActivityIndicator(radius: 13, color: Theme.of(context).colorScheme.onSurfaceVariant);
 
   static Color alertColor(BuildContext context) => Theme.of(context).colorScheme.error;
 
@@ -160,7 +220,7 @@ class UIConfig {
   static const double searchBarHeight = 40;
   static const double refreshTriggerPullDistance = 100;
 
-  static Color layoutDividerColor(BuildContext context) => Theme.of(context).colorScheme.surfaceContainerHighest;
+  static Color layoutDividerColor(BuildContext context) => IOS27Palette.separator(context).withValues(alpha: 0.40);
 
   static Color desktopLeftTabIconColor(BuildContext context) => Theme.of(context).colorScheme.onSurface;
   static const double desktopTitleBarHeight = 32;
@@ -197,11 +257,12 @@ class UIConfig {
   static const double galleryCardTextSize = 12;
   static const double galleryCardReadProgressIndicatorSize = 9;
 
-  static Color galleryCardBackGroundColor(BuildContext context) => Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.8);
+  static Color galleryCardBackGroundColor(BuildContext context) => IOS27Palette.cardSurface(context);
 
-  static Color galleryCardShadowColor(BuildContext context) => Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.2);
+  static Color galleryCardShadowColor(BuildContext context) =>
+      Colors.black.withValues(alpha: IOS27Palette.isDark(context) ? 0.32 : 0.055);
 
-  static Color galleryCardTextColor(BuildContext context) => Theme.of(context).colorScheme.outline;
+  static Color galleryCardTextColor(BuildContext context) => IOS27Palette.secondaryLabel(context);
   static const double galleryCardTagsHeight = 70;
 
   static const double dashboardCardSize = 210;
@@ -218,7 +279,7 @@ class UIConfig {
   static const double waterFallFlowCardTagsMaxHeight = 18;
   static const double waterFallFlowCardTagTextSize = 10;
 
-  static Color waterFallFlowCardBackGroundColor(BuildContext context) => Theme.of(context).colorScheme.onPrimaryContainer.withValues(alpha: 0.05);
+  static Color waterFallFlowCardBackGroundColor(BuildContext context) => IOS27Palette.cardSurface(context);
 
   static Color waterFallFlowCardLanguageChipTextColor(Color backGroundColor) => backGroundColor.computeLuminance() >= 0.5 ? Colors.black : Colors.white;
 
@@ -400,7 +461,7 @@ class UIConfig {
   static const Color readPageBackGroundColor = Colors.black;
   static const Color readPageForeGroundColor = Colors.white;
 
-  static Color get readPageMenuColor => Colors.black.withValues(alpha: 0.85);
+  static Color get readPageMenuColor => const Color(0xFF141418).withValues(alpha: 0.72);
 
   static const Color readPageButtonColor = Colors.white;
 
@@ -523,7 +584,8 @@ class UIConfig {
   static Color ehWatchedTagDefaultBackGroundColor = const Color(0xFF3377FF);
   static Color ehHiddenTagDefaultBackGroundColor = const Color.from(alpha: 1, red: 1, green: 0.4, blue: 0.4);
 
-  static Color ehTagBackGroundColor(BuildContext context) => Theme.of(context).colorScheme.secondary.withValues(alpha: 0.15);
+  static Color ehTagBackGroundColor(BuildContext context) =>
+      IOS27Palette.isDark(context) ? Colors.white.withValues(alpha: 0.11) : const Color(0xFF767680).withValues(alpha: 0.11);
 
   static Color ehTagTextColor(BuildContext context) => Theme.of(context).colorScheme.onSurface;
 
@@ -667,13 +729,7 @@ class EHScrollBehaviourWithScrollBar extends MaterialScrollBehavior {
       case Axis.horizontal:
         return child;
       case Axis.vertical:
-        return ScrollbarTheme(
-          data: ScrollbarThemeData(
-            radius: styleSetting.isInMobileLayout ? CupertinoScrollbar.defaultRadius : const Radius.circular(8),
-            thickness: WidgetStateProperty.all(styleSetting.isInMobileLayout ? CupertinoScrollbar.defaultThickness : 8),
-          ),
-          child: Scrollbar(controller: details.controller, child: child),
-        );
+        return Scrollbar(controller: details.controller, child: child);
     }
   }
 }

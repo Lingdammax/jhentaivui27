@@ -60,8 +60,8 @@ class _TabletLayoutPageV2State extends State<TabletLayoutPageV2> {
             ),
           ],
           divider: ResizableDivider(
-            thickness: 1.5,
-            size: 7.5,
+            thickness: 0.75,
+            size: 6,
             color: UIConfig.layoutDividerColor(context),
           ),
         ),

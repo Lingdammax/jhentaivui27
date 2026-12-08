@@ -1,0 +1,114 @@
+name: Build iOS 27 Liquid Glass IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: 'GitHub macOS runner image (macos-latest uses latest available Xcode)'
+        required: false
+        default: 'macos-latest'
+      flutter_version:
+        description: 'Flutter version to build with'
+        required: false
+        default: '3.44.8'
+      flutter_channel:
+        description: 'Flutter channel'
+        required: false
+        default: 'master'
+  push:
+    branches:
+      - 'main'
+      - 'master'
+    paths:
+      - 'lib/**'
+      - 'shaders/**'
+      - 'ios/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/build_ios27_ipa.yml'
+
+concurrency:
+  group: ios27-ipa-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios-ipa:
+    name: Build Unsigned iOS IPA
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
+    env:
+      FLUTTER_VERSION: ${{ inputs.flutter_version || '3.44.8' }}
+      FLUTTER_CHANNEL: ${{ inputs.flutter_channel || 'master' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Print Xcode & SDK versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Print Flutter version
+        run: flutter --version
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: ios27-pods-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: |
+            ios27-pods-
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Static analysis (check for compile errors)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Resolve SwiftPM dependencies
+        run: xcodebuild -resolvePackageDependencies -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release
+
+      - name: Extract app version
+        id: meta
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | head -n 1 | awk '{print $2}')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Precache iOS artifacts & install Pods
+        run: |
+          flutter precache --ios
+          cd ios
+          pod install --repo-update || pod update
+
+      - name: Build unsigned iOS Release app
+        run: flutter build ios -t lib/src/main.dart --release --no-codesign
+
+      - name: Thin arm64 binaries & package IPA
+        run: |
+          if [ -f thin-payload.sh ]; then
+            bash thin-payload.sh build/ios/iphoneos/*.app || true
+          fi
+          rm -rf build/ipa_stage
+          mkdir -p build/ipa_stage/Payload
+          cp -R build/ios/iphoneos/*.app build/ipa_stage/Payload/
+          cd build/ipa_stage
+          zip -9 -r "../JHenTai_iOS27_${{ steps.meta.outputs.version }}.ipa" Payload
+          ls -lh "../JHenTai_iOS27_${{ steps.meta.outputs.version }}.ipa"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JHenTai-iOS27-${{ steps.meta.outputs.version }}-unsigned-ipa
+          path: build/JHenTai_iOS27_*.ipa
+          retention-days: 30
+          if-no-files-found: error

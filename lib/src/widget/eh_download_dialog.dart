@@ -1,9 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/config/ui_config.dart';
-import 'package:jhentai/src/setting/download_setting.dart';
 import 'package:jhentai/src/utils/route_util.dart';
 import 'package:jhentai/src/utils/toast_util.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
 
 import 'eh_group_name_selector.dart';
 
@@ -46,15 +48,50 @@ class _EHDownloadDialogState extends State<EHDownloadDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+    final Color accent = Theme.of(context).colorScheme.primary;
+
     return AlertDialog(
-      title: Text(widget.title),
-      contentPadding: const EdgeInsets.only(left: 24, right: 24, bottom: 12, top: 24),
-      actionsPadding: const EdgeInsets.only(left: 24, right: 20, bottom: 12),
+      backgroundColor: IOS27Palette.elevatedSurface(context),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(IOS27Palette.dialogRadius),
+        side: BorderSide(
+          color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06),
+          width: 0.5,
+        ),
+      ),
+      title: Text(
+        widget.title,
+        style: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.3,
+          color: IOS27Palette.label(context),
+        ),
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
       content: _buildBody(),
       actions: [
-        TextButton(onPressed: backRoute, child: Text('cancel'.tr)),
         TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: IOS27Palette.secondaryLabel(context),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          ),
+          onPressed: backRoute,
+          child: Text('cancel'.tr, style: const TextStyle(fontWeight: FontWeight.w500)),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: Colors.white,
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          ),
           onPressed: () {
+            HapticFeedback.selectionClick();
             if (group.isEmpty) {
               toast('invalid'.tr);
               backRoute();
@@ -64,7 +101,7 @@ class _EHDownloadDialogState extends State<EHDownloadDialog> {
               result: (group: group, downloadOriginalImage: downloadOriginalImage),
             );
           },
-          child: Text('OK'.tr),
+          child: Text('OK'.tr, style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
     );
@@ -81,26 +118,46 @@ class _EHDownloadDialogState extends State<EHDownloadDialog> {
             candidates: candidates,
             listener: (g) => group = g,
           ),
-          if (widget.showDownloadOriginalImageCheckBox) _buildDownloadOriginalImageCheckBox().marginOnly(top: 16),
+          if (widget.showDownloadOriginalImageCheckBox) _buildDownloadOriginalImageCheckBox().marginOnly(top: 14),
         ],
       ),
     );
   }
 
   Widget _buildDownloadOriginalImageCheckBox() {
-    return SizedBox(
-      height: UIConfig.downloadDialogCheckBoxHeight,
+    final bool isDark = IOS27Palette.isDark(context);
+    return Container(
       width: UIConfig.downloadDialogWidth,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: IOS27Palette.cardSurface(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05),
+          width: 0.5,
+        ),
+      ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text('downloadOriginalImage'.tr + ' ?', style: const TextStyle(fontSize: UIConfig.groupDialogCheckBoxTextSize)),
-          Checkbox(
-            value: downloadOriginalImage,
-            activeColor: UIConfig.groupDialogCheckBoxColor(context),
-            onChanged: (bool? value) => setState(() => downloadOriginalImage = (value ?? true)),
+          Expanded(
+            child: Text(
+              'downloadOriginalImage'.tr,
+              style: TextStyle(
+                fontSize: 13.5,
+                color: IOS27Palette.label(context),
+              ),
+            ),
+          ),
+          Transform.scale(
+            scale: 0.84,
+            child: CupertinoSwitch(
+              value: downloadOriginalImage,
+              activeTrackColor: IOS27Palette.appleGreen(context),
+              onChanged: (bool value) {
+                HapticFeedback.selectionClick();
+                setState(() => downloadOriginalImage = value);
+              },
+            ),
           ),
         ],
       ),

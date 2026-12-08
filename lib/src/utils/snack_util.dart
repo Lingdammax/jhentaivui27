@@ -38,7 +38,8 @@ void snack(
 
       /// Flutter 3.38 起带 action 的 SnackBar 默认不再自动消失，用 persist 恢复按 duration 自动消失
       persist: false,
-      behavior: styleSetting.isInMobileLayout ? null : SnackBarBehavior.floating,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       width: styleSetting.isInMobileLayout ? null : max(fullScreenWidth / 2, UIConfig.snackWidth),
     ),
   );

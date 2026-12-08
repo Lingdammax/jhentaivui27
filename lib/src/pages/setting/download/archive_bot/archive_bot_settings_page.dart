@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/extension/dio_exception_extension.dart';
@@ -8,6 +9,9 @@ import 'package:jhentai/src/service/log.dart';
 import 'package:jhentai/src/setting/archive_bot_setting.dart';
 import 'package:jhentai/src/utils/snack_util.dart';
 import 'package:jhentai/src/widget/eh_archive_bot_setting_dialog.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 
 import '../../../../model/archive_bot_response/archive_bot_response.dart';
@@ -37,63 +41,103 @@ class _ArchiveBotSettingsPageState extends State<ArchiveBotSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(
         title: Text('archiveBotSettings'.tr),
-        actions: const [],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 16),
-        children: [
-          _buildApiKeySetting(),
-          if (archiveBotSetting.isReady) _buildBalance(),
-          if (archiveBotSetting.isReady && archiveBotSetting.botType.value.supportsCheckIn) _buildCheckin(),
-        ],
-      ).withListTileTheme(context),
+      body: Builder(
+        builder: (context) => Obx(
+          () => Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: ListView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top + 10,
+                  bottom: MediaQuery.paddingOf(context).bottom + 48,
+                ),
+                children: [
+                  IOS27GroupedSection(
+                    children: [
+                      _buildApiKeySetting(),
+                      if (archiveBotSetting.isReady) _buildBalance(context),
+                      if (archiveBotSetting.isReady && archiveBotSetting.botType.value.supportsCheckIn)
+                        _buildCheckin(context),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildApiKeySetting() {
-    return ListTile(
-      title: Text('apiSetting'.tr),
-      subtitle: Text(archiveBotSetting.apiKey.value == null ? 'apiKeyHint'.tr : archiveBotSetting.apiKey.value.toString()),
-      trailing: const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'apiSetting'.tr,
+      subtitle: archiveBotSetting.apiKey.value == null ? 'apiKeyHint'.tr : archiveBotSetting.apiKey.value.toString(),
       onTap: _showApiKeyDialog,
     );
   }
 
-  Widget _buildBalance() {
-    return ListTile(
-      title: Text('currentBalance'.tr),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          LoadingStateIndicator(
-            loadingState: _balanceState,
-            useCupertinoIndicator: true,
-            successWidgetBuilder: () => Text(_balance.value == null ? '' : '${_balance.value} GP'),
-            errorWidgetBuilder: () => const Icon(Icons.error_outline),
+  Widget _buildBalance(BuildContext context) {
+    return IOS27NavigationTile(
+      title: 'currentBalance'.tr,
+      showChevron: false,
+      trailing: LoadingStateIndicator(
+        loadingState: _balanceState,
+        useCupertinoIndicator: true,
+        indicatorRadius: 10,
+        idleWidgetBuilder: () => Icon(
+          CupertinoIcons.refresh,
+          size: 18,
+          color: IOS27Palette.secondaryLabel(context),
+        ),
+        successWidgetBuilder: () => Text(
+          _balance.value == null ? '' : '${_balance.value} GP',
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w500,
+            color: IOS27Palette.secondaryLabel(context),
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
-        ],
+        ),
+        errorWidgetBuilder: () => Icon(
+          CupertinoIcons.exclamationmark_circle,
+          size: 20,
+          color: IOS27Palette.appleRed(context),
+        ),
       ),
       onTap: _checkBalance,
     );
   }
 
-  Widget _buildCheckin() {
-    return ListTile(
-      title: Text('dailyCheckin'.tr),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          LoadingStateIndicator(
-            loadingState: _checkinState,
-            useCupertinoIndicator: true,
-            idleWidgetBuilder: () => const Icon(Icons.keyboard_arrow_right),
-            successWidgetBuilder: () => const Icon(Icons.check_circle_outline),
-            errorWidgetBuilder: () => const Icon(Icons.error_outline),
-          ),
-        ],
+  Widget _buildCheckin(BuildContext context) {
+    return IOS27NavigationTile(
+      title: 'dailyCheckin'.tr,
+      showChevron: false,
+      trailing: LoadingStateIndicator(
+        loadingState: _checkinState,
+        useCupertinoIndicator: true,
+        indicatorRadius: 10,
+        idleWidgetBuilder: () => Icon(
+          CupertinoIcons.chevron_forward,
+          size: 16,
+          color: IOS27Palette.tertiaryLabel(context),
+        ),
+        successWidgetBuilder: () => Icon(
+          CupertinoIcons.checkmark_circle_fill,
+          size: 20,
+          color: IOS27Palette.appleGreen(context),
+        ),
+        errorWidgetBuilder: () => Icon(
+          CupertinoIcons.exclamationmark_circle,
+          size: 20,
+          color: IOS27Palette.appleRed(context),
+        ),
       ),
       onTap: _checkin,
     );
@@ -110,9 +154,7 @@ class _ArchiveBotSettingsPageState extends State<ArchiveBotSettingsPage> {
     );
 
     if (result == true) {
-      setStateSafely(() {
-        _checkBalance();
-      });
+      setStateSafely(_checkBalance);
     }
   }
 

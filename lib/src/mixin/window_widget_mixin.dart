@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -5,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../config/ui_config.dart';
 import '../service/windows_service.dart';
+import '../widget/ios27/ios27_palette.dart';
 
 mixin WindowWidgetMixin<T extends StatefulWidget> on State<T>, WindowListener {
   final FocusNode focusNode = FocusNode();
@@ -97,33 +101,102 @@ mixin WindowWidgetMixin<T extends StatefulWidget> on State<T>, WindowListener {
   }
 
   Widget buildWindowsTitle(Widget child) {
-    return Column(
+    if (windowService.isFullScreen) {
+      return child;
+    }
+
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    final double topOverlayPadding = mediaQuery.padding.top > 0 ? mediaQuery.padding.top : 22.0;
+    final Brightness effectiveBrightness = titleBarBrightness ?? Theme.of(context).brightness;
+    final bool isDark = effectiveBrightness == Brightness.dark;
+
+    return Stack(
       children: [
-        ColoredBox(
-          color: titleBarColor ?? UIConfig.backGroundColor(context),
-          child: windowService.isFullScreen
-              ? Container(height: fullScreenTopPadding ?? UIConfig.desktopFullScreenTopPadding, color: titleBarColor ?? UIConfig.backGroundColor(context))
-              : Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onPanStart: (_) => windowManager.startDragging(),
-                        onDoubleTap: toggleMaximize,
-                        child: Container(constraints: const BoxConstraints(minHeight: UIConfig.desktopTitleBarHeight)),
-                      ),
-                    ),
-                    WindowCaptionButton.minimize(brightness: titleBarBrightness ?? Theme.of(context).brightness, onPressed: toggleMinimize),
-                    if (windowService.isMaximized)
-                      WindowCaptionButton.unmaximize(brightness: titleBarBrightness ?? Theme.of(context).brightness, onPressed: windowManager.unmaximize),
-                    if (!windowService.isMaximized)
-                      WindowCaptionButton.maximize(brightness: titleBarBrightness ?? Theme.of(context).brightness, onPressed: windowManager.maximize),
-                    WindowCaptionButton.close(brightness: titleBarBrightness ?? Theme.of(context).brightness, onPressed: windowManager.close),
-                  ],
-                ),
+        MediaQuery(
+          data: mediaQuery.copyWith(
+            padding: mediaQuery.padding.copyWith(top: topOverlayPadding),
+            viewPadding: mediaQuery.viewPadding.copyWith(top: topOverlayPadding),
+          ),
+          child: child,
         ),
-        Expanded(child: child),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: UIConfig.desktopTitleBarHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onPanStart: (_) => windowManager.startDragging(),
+                  onDoubleTap: toggleMaximize,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, right: 8),
+                child: _buildWindowControlCapsule(isDark),
+              ),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildWindowControlCapsule(bool isDark) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: isDark
+                ? const Color(0xFF242428).withValues(alpha: 0.48)
+                : Colors.white.withValues(alpha: 0.62),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : Colors.black.withValues(alpha: 0.08),
+              width: 0.5,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _FloatingWindowControlButton(
+                  icon: CupertinoIcons.minus,
+                  iconSize: 12,
+                  isDark: isDark,
+                  onPressed: toggleMinimize,
+                ),
+                _FloatingWindowControlButton(
+                  icon: windowService.isMaximized
+                      ? CupertinoIcons.square_on_square
+                      : CupertinoIcons.square,
+                  iconSize: 11,
+                  isDark: isDark,
+                  onPressed: windowService.isMaximized
+                      ? windowManager.unmaximize
+                      : windowManager.maximize,
+                ),
+                _FloatingWindowControlButton(
+                  icon: CupertinoIcons.xmark,
+                  iconSize: 12,
+                  isDark: isDark,
+                  isClose: true,
+                  onPressed: windowManager.close,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -173,5 +246,72 @@ mixin WindowWidgetMixin<T extends StatefulWidget> on State<T>, WindowListener {
     } else {
       windowManager.minimize();
     }
+  }
+}
+
+class _FloatingWindowControlButton extends StatefulWidget {
+  final IconData icon;
+  final double iconSize;
+  final bool isDark;
+  final bool isClose;
+  final VoidCallback onPressed;
+
+  const _FloatingWindowControlButton({
+    required this.icon,
+    required this.iconSize,
+    required this.isDark,
+    this.isClose = false,
+    required this.onPressed,
+  });
+
+  @override
+  State<_FloatingWindowControlButton> createState() => _FloatingWindowControlButtonState();
+}
+
+class _FloatingWindowControlButtonState extends State<_FloatingWindowControlButton> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color hoverBg = widget.isClose
+        ? (widget.isDark ? IOS27Palette.appleRedDark : IOS27Palette.appleRedLight)
+        : (widget.isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.08));
+    final Color pressedBg = widget.isClose
+        ? (widget.isDark ? IOS27Palette.appleRedDark : IOS27Palette.appleRedLight).withValues(alpha: 0.82)
+        : (widget.isDark ? Colors.white.withValues(alpha: 0.22) : Colors.black.withValues(alpha: 0.14));
+
+    final Color iconColor = (widget.isClose && (_hovered || _pressed))
+        ? Colors.white
+        : (widget.isDark ? Colors.white.withValues(alpha: 0.82) : Colors.black.withValues(alpha: 0.72));
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() {
+        _hovered = false;
+        _pressed = false;
+      }),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) {
+          setState(() => _pressed = false);
+          widget.onPressed();
+        },
+        onTapCancel: () => setState(() => _pressed = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          width: 26,
+          height: 20,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: _pressed ? pressedBg : (_hovered ? hoverBg : Colors.transparent),
+          ),
+          child: Icon(widget.icon, size: widget.iconSize, color: iconColor),
+        ),
+      ),
+    );
   }
 }

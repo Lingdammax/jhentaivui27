@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../base/base_page.dart';
 import 'favorite_page_logic.dart';
@@ -30,9 +31,32 @@ class FavoritePage extends BasePage {
   @override
   List<Widget> buildAppBarActions() {
     return [
-      if (state.galleries.isNotEmpty) IconButton(icon: Icon(Icons.send, size: 20), onPressed: logic.handleTapJumpButton),
-      if (state.galleries.isNotEmpty) IconButton(icon: const Icon(Icons.sort), onPressed: logic.handleChangeSortOrder),
-      IconButton(icon: const Icon(Icons.filter_alt_outlined, size: 28), onPressed: logic.handleTapFilterButton),
+      if (state.galleries.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: LiquidGlassIconButton(
+            size: 36,
+            icon: const Icon(CupertinoIcons.paperplane, size: 17),
+            onPressed: logic.handleTapJumpButton,
+          ),
+        ),
+      if (state.galleries.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: LiquidGlassIconButton(
+            size: 36,
+            icon: const Icon(CupertinoIcons.arrow_up_arrow_down, size: 17),
+            onPressed: logic.handleChangeSortOrder,
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.slider_horizontal_3, size: 18),
+          onPressed: logic.handleTapFilterButton,
+        ),
+      ),
     ];
   }
 }

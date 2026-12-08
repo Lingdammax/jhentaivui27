@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:jhentai/src/config/ui_config.dart';
-import 'package:jhentai/src/extension/widget_extension.dart';
 import 'package:jhentai/src/setting/style_setting.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../model/jh_layout.dart';
 import '../../../routes/routes.dart';
@@ -14,234 +15,187 @@ class SettingStylePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: Text('styleSetting'.tr)),
-      body: Obx(
-        () => ListView(
-          padding: const EdgeInsets.only(top: 16),
-          children: [
-            _buildBrightness(),
-            _buildThemeColor(),
-            _buildListMode(),
-            if (styleSetting.isInWaterFlowListMode) _buildCrossAxisCountInWaterFallFlow().fadeIn(),
-            _buildPageListMode(),
-            _buildCrossAxisCountInGridDownloadPageForGroup(),
-            _buildCrossAxisCountInGridDownloadPageForGallery(),
-            _buildCrossAxisCountInDetailPage(),
-            if (!styleSetting.isInWaterFlowListMode) _buildMoveCover2RightSide().fadeIn(),
-            _buildLayout(context),
-          ],
-        ).withListTileTheme(context),
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(title: Text('styleSetting'.tr)),
+      body: Builder(
+        builder: (context) => SafeArea(
+          top: false,
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Obx(
+                () => ListView(
+                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                  padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 10, bottom: 48),
+                  children: [
+                    IOS27GroupedSection(
+                      children: [
+                        _buildBrightness(),
+                        _buildThemeColor(),
+                      ],
+                    ),
+                    IOS27GroupedSection(
+                      children: [
+                        _buildListMode(),
+                        if (styleSetting.isInWaterFlowListMode) _buildCrossAxisCountInWaterFallFlow(),
+                        _buildPageListMode(),
+                        _buildCrossAxisCountInGridDownloadPageForGroup(),
+                        _buildCrossAxisCountInGridDownloadPageForGallery(),
+                        _buildCrossAxisCountInDetailPage(),
+                        if (!styleSetting.isInWaterFlowListMode) _buildMoveCover2RightSide(),
+                      ],
+                    ),
+                    IOS27GroupedSection(
+                      children: _buildLayoutChildren(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildBrightness() {
-    return ListTile(
-      title: Text('themeMode'.tr),
-      trailing: DropdownButton<ThemeMode>(
-        value: styleSetting.themeMode.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: (ThemeMode? newValue) => styleSetting.saveThemeMode(newValue!),
-        items: [
-          DropdownMenuItem(child: Text('light'.tr), value: ThemeMode.light),
-          DropdownMenuItem(child: Text('dark'.tr), value: ThemeMode.dark),
-          DropdownMenuItem(child: Text('followSystem'.tr), value: ThemeMode.system),
-        ],
-      ),
+    return IOS27PickerTile<ThemeMode>(
+      title: 'themeMode'.tr,
+      value: styleSetting.themeMode.value,
+      onChanged: styleSetting.saveThemeMode,
+      options: [
+        IOS27PickerOption(value: ThemeMode.light, label: 'light'.tr),
+        IOS27PickerOption(value: ThemeMode.dark, label: 'dark'.tr),
+        IOS27PickerOption(value: ThemeMode.system, label: 'followSystem'.tr),
+      ],
     );
   }
 
   Widget _buildThemeColor() {
-    return ListTile(
-      title: Text('themeColor'.tr),
-      trailing: const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'themeColor'.tr,
       onTap: () => toRoute(Routes.themeColor),
     );
   }
 
   Widget _buildListMode() {
-    return ListTile(
-      title: Text('listStyle'.tr),
-      trailing: DropdownButton<ListMode>(
-        value: styleSetting.listMode.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: (ListMode? newValue) => styleSetting.saveListMode(newValue!),
-        items: [
-          DropdownMenuItem(child: Text('flat'.tr), value: ListMode.flat),
-          DropdownMenuItem(child: Text('flatWithoutTags'.tr), value: ListMode.flatWithoutTags),
-          DropdownMenuItem(child: Text('listWithTags'.tr), value: ListMode.listWithTags),
-          DropdownMenuItem(child: Text('listWithoutTags'.tr), value: ListMode.listWithoutTags),
-          DropdownMenuItem(child: Text('waterfallFlowSmall'.tr), value: ListMode.waterfallFlowSmall),
-          DropdownMenuItem(child: Text('waterfallFlowMedium'.tr), value: ListMode.waterfallFlowMedium),
-          DropdownMenuItem(child: Text('waterfallFlowBig'.tr), value: ListMode.waterfallFlowBig),
-        ],
-      ),
+    return IOS27PickerTile<ListMode>(
+      title: 'listStyle'.tr,
+      value: styleSetting.listMode.value,
+      onChanged: styleSetting.saveListMode,
+      options: [
+        IOS27PickerOption(value: ListMode.flat, label: 'flat'.tr),
+        IOS27PickerOption(value: ListMode.flatWithoutTags, label: 'flatWithoutTags'.tr),
+        IOS27PickerOption(value: ListMode.listWithTags, label: 'listWithTags'.tr),
+        IOS27PickerOption(value: ListMode.listWithoutTags, label: 'listWithoutTags'.tr),
+        IOS27PickerOption(value: ListMode.waterfallFlowSmall, label: 'waterfallFlowSmall'.tr),
+        IOS27PickerOption(value: ListMode.waterfallFlowMedium, label: 'waterfallFlowMedium'.tr),
+        IOS27PickerOption(value: ListMode.waterfallFlowBig, label: 'waterfallFlowBig'.tr),
+      ],
     );
   }
 
+  List<IOS27PickerOption<int?>> _columnCountOptions() => [
+        IOS27PickerOption(value: null, label: 'auto'.tr),
+        IOS27PickerOption(value: 2, label: '2'.tr),
+        IOS27PickerOption(value: 3, label: '3'.tr),
+        IOS27PickerOption(value: 4, label: '4'.tr),
+        IOS27PickerOption(value: 5, label: '5'.tr),
+        IOS27PickerOption(value: 6, label: '6'.tr),
+      ];
+
   Widget _buildCrossAxisCountInWaterFallFlow() {
-    return ListTile(
-      title: Text('crossAxisCountInWaterFallFlow'.tr),
-      trailing: DropdownButton<int?>(
-        value: styleSetting.crossAxisCountInWaterFallFlow.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: styleSetting.saveCrossAxisCountInWaterFallFlow,
-        items: [
-          DropdownMenuItem(child: Text('auto'.tr), value: null),
-          DropdownMenuItem(child: Text('2'.tr), value: 2),
-          DropdownMenuItem(child: Text('3'.tr), value: 3),
-          DropdownMenuItem(child: Text('4'.tr), value: 4),
-          DropdownMenuItem(child: Text('5'.tr), value: 5),
-          DropdownMenuItem(child: Text('6'.tr), value: 6),
-        ],
-      ),
+    return IOS27PickerTile<int?>(
+      title: 'crossAxisCountInWaterFallFlow'.tr,
+      value: styleSetting.crossAxisCountInWaterFallFlow.value,
+      onChanged: styleSetting.saveCrossAxisCountInWaterFallFlow,
+      options: _columnCountOptions(),
     );
   }
 
   Widget _buildCrossAxisCountInGridDownloadPageForGroup() {
-    return ListTile(
-      title: Text('crossAxisCountInGridDownloadPageForGroup'.tr),
-      trailing: DropdownButton<int?>(
-        value: styleSetting.crossAxisCountInGridDownloadPageForGroup.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: styleSetting.saveCrossAxisCountInGridDownloadPageForGroup,
-        items: [
-          DropdownMenuItem(child: Text('auto'.tr), value: null),
-          DropdownMenuItem(child: Text('2'.tr), value: 2),
-          DropdownMenuItem(child: Text('3'.tr), value: 3),
-          DropdownMenuItem(child: Text('4'.tr), value: 4),
-          DropdownMenuItem(child: Text('5'.tr), value: 5),
-          DropdownMenuItem(child: Text('6'.tr), value: 6),
-        ],
-      ),
+    return IOS27PickerTile<int?>(
+      title: 'crossAxisCountInGridDownloadPageForGroup'.tr,
+      value: styleSetting.crossAxisCountInGridDownloadPageForGroup.value,
+      onChanged: styleSetting.saveCrossAxisCountInGridDownloadPageForGroup,
+      options: _columnCountOptions(),
     );
   }
 
   Widget _buildCrossAxisCountInGridDownloadPageForGallery() {
-    return ListTile(
-      title: Text('crossAxisCountInGridDownloadPageForGallery'.tr),
-      trailing: DropdownButton<int?>(
-        value: styleSetting.crossAxisCountInGridDownloadPageForGallery.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: styleSetting.saveCrossAxisCountInGridDownloadPageForGallery,
-        items: [
-          DropdownMenuItem(child: Text('auto'.tr), value: null),
-          DropdownMenuItem(child: Text('2'.tr), value: 2),
-          DropdownMenuItem(child: Text('3'.tr), value: 3),
-          DropdownMenuItem(child: Text('4'.tr), value: 4),
-          DropdownMenuItem(child: Text('5'.tr), value: 5),
-          DropdownMenuItem(child: Text('6'.tr), value: 6),
-        ],
-      ),
+    return IOS27PickerTile<int?>(
+      title: 'crossAxisCountInGridDownloadPageForGallery'.tr,
+      value: styleSetting.crossAxisCountInGridDownloadPageForGallery.value,
+      onChanged: styleSetting.saveCrossAxisCountInGridDownloadPageForGallery,
+      options: _columnCountOptions(),
     );
   }
 
   Widget _buildCrossAxisCountInDetailPage() {
-    return ListTile(
-      title: Text('crossAxisCountInDetailPage'.tr),
-      trailing: DropdownButton<int?>(
-        value: styleSetting.crossAxisCountInDetailPage.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: styleSetting.saveCrossAxisCountInDetailPage,
-        items: [
-          DropdownMenuItem(child: Text('auto'.tr), value: null),
-          DropdownMenuItem(child: Text('2'.tr), value: 2),
-          DropdownMenuItem(child: Text('3'.tr), value: 3),
-          DropdownMenuItem(child: Text('4'.tr), value: 4),
-          DropdownMenuItem(child: Text('5'.tr), value: 5),
-          DropdownMenuItem(child: Text('6'.tr), value: 6),
-        ],
-      ),
+    return IOS27PickerTile<int?>(
+      title: 'crossAxisCountInDetailPage'.tr,
+      value: styleSetting.crossAxisCountInDetailPage.value,
+      onChanged: styleSetting.saveCrossAxisCountInDetailPage,
+      options: _columnCountOptions(),
     );
   }
 
   Widget _buildPageListMode() {
-    return ListTile(
-      title: Text('pageListStyle'.tr),
-      trailing: const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'pageListStyle'.tr,
       onTap: () => toRoute(Routes.pageListStyle),
     );
   }
 
   Widget _buildMoveCover2RightSide() {
-    return SwitchListTile(
-      title: Text('moveCover2RightSide'.tr),
-      subtitle: Text('needRestart'.tr),
+    return IOS27SwitchTile(
+      title: 'moveCover2RightSide'.tr,
+      subtitle: 'needRestart'.tr,
       value: styleSetting.moveCover2RightSide.value,
       onChanged: styleSetting.saveMoveCover2RightSide,
     );
   }
 
-  Widget _buildLayout(BuildContext context) {
-    return Column(
-      children: [
-        SwitchListTile(
-          title: Text('layoutFollowOrientation'.tr),
-          subtitle: Text('layoutFollowOrientationHint'.tr),
-          value: styleSetting.layoutFollowOrientation.value,
-          onChanged: switchLayoutFollowOrientation,
+  List<Widget> _buildLayoutChildren() {
+    return [
+      IOS27SwitchTile(
+        title: 'layoutFollowOrientation'.tr,
+        subtitle: 'layoutFollowOrientationHint'.tr,
+        value: styleSetting.layoutFollowOrientation.value,
+        onChanged: switchLayoutFollowOrientation,
+      ),
+      if (styleSetting.layoutFollowOrientation.isFalse)
+        IOS27PickerTile<LayoutMode>(
+          title: 'layoutMode'.tr,
+          subtitle: JHLayout.allLayouts.firstWhere((e) => e.mode == styleSetting.layout.value).desc,
+          value: styleSetting.actualLayout,
+          onChanged: switchLayoutMode,
+          options: JHLayout.allLayouts
+              .map((e) => IOS27PickerOption(value: e.mode, label: e.name, enabled: e.isSupported()))
+              .toList(),
         ),
-        if (styleSetting.layoutFollowOrientation.isFalse)
-          ListTile(
-            title: Text('layoutMode'.tr),
-            subtitle: Text(JHLayout.allLayouts.firstWhere((e) => e.mode == styleSetting.layout.value).desc),
-            trailing: _buildLayoutSelector(
-              context,
-              value: styleSetting.actualLayout,
-              isSupported: (layout) => layout.isSupported(),
-              onChanged: switchLayoutMode,
-            ),
-          ),
-        if (styleSetting.layoutFollowOrientation.isTrue)
-          ListTile(
-            title: Text('portraitLayout'.tr),
-            subtitle: Text(JHLayout.allLayouts.firstWhere((e) => e.mode == styleSetting.portraitLayout.value).desc),
-            trailing: _buildLayoutSelector(
-              context,
-              value: styleSetting.portraitLayout.value,
-              isSupported: (layout) => layout.isSupportedIn(Orientation.portrait),
-              onChanged: switchPortraitLayoutMode,
-            ),
-          ).fadeIn(),
-        if (styleSetting.layoutFollowOrientation.isTrue)
-          ListTile(
-            title: Text('landscapeLayout'.tr),
-            subtitle: Text(JHLayout.allLayouts.firstWhere((e) => e.mode == styleSetting.landscapeLayout.value).desc),
-            trailing: _buildLayoutSelector(
-              context,
-              value: styleSetting.landscapeLayout.value,
-              isSupported: (layout) => layout.isSupportedIn(Orientation.landscape),
-              onChanged: switchLandscapeLayoutMode,
-            ),
-          ).fadeIn(),
-      ],
-    );
-  }
-
-  Widget _buildLayoutSelector(
-    BuildContext context, {
-    required LayoutMode value,
-    required bool Function(JHLayout layout) isSupported,
-    required ValueChanged<LayoutMode> onChanged,
-  }) {
-    return DropdownButton<LayoutMode>(
-      value: value,
-      elevation: 4,
-      alignment: AlignmentDirectional.centerEnd,
-      onChanged: (LayoutMode? newValue) => onChanged(newValue!),
-      items: JHLayout.allLayouts
-          .map((e) => DropdownMenuItem(
-                enabled: isSupported(e),
-                child: Text(e.name, style: isSupported(e) ? null : TextStyle(color: UIConfig.settingPageLayoutSelectorUnSupportColor(context))),
-                value: e.mode,
-              ))
-          .toList(),
-    );
+      if (styleSetting.layoutFollowOrientation.isTrue)
+        IOS27PickerTile<LayoutMode>(
+          title: 'portraitLayout'.tr,
+          subtitle: JHLayout.allLayouts.firstWhere((e) => e.mode == styleSetting.portraitLayout.value).desc,
+          value: styleSetting.portraitLayout.value,
+          onChanged: switchPortraitLayoutMode,
+          options: JHLayout.allLayouts
+              .map((e) => IOS27PickerOption(value: e.mode, label: e.name, enabled: e.isSupportedIn(Orientation.portrait)))
+              .toList(),
+        ),
+      if (styleSetting.layoutFollowOrientation.isTrue)
+        IOS27PickerTile<LayoutMode>(
+          title: 'landscapeLayout'.tr,
+          subtitle: JHLayout.allLayouts.firstWhere((e) => e.mode == styleSetting.landscapeLayout.value).desc,
+          value: styleSetting.landscapeLayout.value,
+          onChanged: switchLandscapeLayoutMode,
+          options: JHLayout.allLayouts
+              .map((e) => IOS27PickerOption(value: e.mode, label: e.name, enabled: e.isSupportedIn(Orientation.landscape)))
+              .toList(),
+        ),
+    ];
   }
 }

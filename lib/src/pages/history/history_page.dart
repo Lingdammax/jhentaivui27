@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
-import 'package:jhentai/src/service/history_service.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../base/base_page.dart';
 import 'history_page_logic.dart';
 import 'history_page_state.dart';
 
 class HistoryPage extends BasePage {
-  HistoryPage({
+  const HistoryPage({
     Key? key,
     bool showMenuButton = false,
     bool showTitle = false,
@@ -30,7 +30,14 @@ class HistoryPage extends BasePage {
   @override
   List<Widget> buildAppBarActions() {
     return [
-      IconButton(icon: const Icon(Icons.delete_outline_outlined, size: 27), onPressed: logic.handleTapDeleteButton),
+      Padding(
+        padding: EdgeInsets.only(right: state.galleries.isNotEmpty ? 6 : 4),
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.trash, size: 17),
+          onPressed: logic.handleTapDeleteButton,
+        ),
+      ),
       ...super.buildAppBarActions(),
     ];
   }

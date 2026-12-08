@@ -1,9 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:jhentai/src/config/ui_config.dart';
-import 'package:jhentai/src/extension/widget_extension.dart';
 import 'package:jhentai/src/setting/network_setting.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../routes/routes.dart';
 import '../../../utils/route_util.dart';
@@ -11,94 +13,115 @@ import '../../../utils/text_input_formatter.dart';
 import '../../../utils/toast_util.dart';
 
 class SettingNetworkPage extends StatelessWidget {
-  final TextEditingController proxyAddressController = TextEditingController(text: networkSetting.proxyAddress.value);
-
-  SettingNetworkPage({Key? key}) : super(key: key);
+  const SettingNetworkPage({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: Text('networkSetting'.tr)),
-      body: Obx(() => ListView(
-            padding: const EdgeInsets.only(top: 16),
-            children: [
-              _buildEnableDomainFronting(),
-              _buildProxyAddress(),
-              _buildPageCacheMaxAge(),
-              _buildCacheImageExpireDuration(),
-              _buildTimeoutTile(
-                context: context,
-                title: 'connectTimeout'.tr,
-                value: networkSetting.connectTimeout,
-                onSave: networkSetting.saveConnectTimeout,
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(title: Text('networkSetting'.tr)),
+      body: Builder(
+        builder: (context) => Obx(
+          () => Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: ListView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top + 10,
+                  bottom: MediaQuery.paddingOf(context).bottom + 48,
+                ),
+                children: [
+                  // Group 1: Connection & Proxy
+                  IOS27GroupedSection(
+                    children: [
+                      _buildEnableDomainFronting(),
+                      _buildProxyAddress(),
+                    ],
+                  ),
+
+                  // Group 2: Cache
+                  IOS27GroupedSection(
+                    children: [
+                      _buildPageCacheMaxAge(),
+                      _buildCacheImageExpireDuration(),
+                    ],
+                  ),
+
+                  // Group 3: Timeouts
+                  IOS27GroupedSection(
+                    children: [
+                      _buildTimeoutTile(
+                        context: context,
+                        title: 'connectTimeout'.tr,
+                        value: networkSetting.connectTimeout,
+                        onSave: networkSetting.saveConnectTimeout,
+                      ),
+                      _buildTimeoutTile(
+                        context: context,
+                        title: 'receiveTimeout'.tr,
+                        value: networkSetting.receiveTimeout,
+                        onSave: networkSetting.saveReceiveTimeout,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              _buildTimeoutTile(
-                context: context,
-                title: 'receiveTimeout'.tr,
-                value: networkSetting.receiveTimeout,
-                onSave: networkSetting.saveReceiveTimeout,
-              ),
-            ],
-          ).withListTileTheme(context)),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildEnableDomainFronting() {
-    return SwitchListTile(
-      title: Text('enableDomainFronting'.tr),
-      subtitle: Text('bypassSNIBlocking'.tr),
+    return IOS27SwitchTile(
+      title: 'enableDomainFronting'.tr,
+      subtitle: 'bypassSNIBlocking'.tr,
       value: networkSetting.enableDomainFronting.value,
       onChanged: networkSetting.saveEnableDomainFronting,
     );
   }
 
   Widget _buildProxyAddress() {
-    return ListTile(
-      title: Text('proxyAddress'.tr),
-      trailing: const Icon(Icons.keyboard_arrow_right).marginOnly(right: 4),
+    return IOS27NavigationTile(
+      title: 'proxyAddress'.tr,
       onTap: () => toRoute(Routes.proxy),
     );
   }
 
   Widget _buildPageCacheMaxAge() {
-    return ListTile(
-      title: Text('pageCacheMaxAge'.tr),
-      subtitle: Text('pageCacheMaxAgeHint'.tr),
-      trailing: DropdownButton<Duration>(
-        value: networkSetting.pageCacheMaxAge.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: (Duration? newValue) => networkSetting.savePageCacheMaxAge(newValue!),
-        items: [
-          DropdownMenuItem(child: Text('1m'.tr), value: const Duration(minutes: 1)),
-          DropdownMenuItem(child: Text('10m'.tr), value: const Duration(minutes: 10)),
-          DropdownMenuItem(child: Text('1h'.tr), value: const Duration(hours: 1)),
-          DropdownMenuItem(child: Text('1d'.tr), value: const Duration(days: 1)),
-          DropdownMenuItem(child: Text('3d'.tr), value: const Duration(days: 3)),
-        ],
-      ),
+    return IOS27PickerTile<Duration>(
+      title: 'pageCacheMaxAge'.tr,
+      subtitle: 'pageCacheMaxAgeHint'.tr,
+      value: networkSetting.pageCacheMaxAge.value,
+      onChanged: networkSetting.savePageCacheMaxAge,
+      options: [
+        IOS27PickerOption(value: const Duration(minutes: 1), label: '1m'.tr),
+        IOS27PickerOption(value: const Duration(minutes: 10), label: '10m'.tr),
+        IOS27PickerOption(value: const Duration(hours: 1), label: '1h'.tr),
+        IOS27PickerOption(value: const Duration(days: 1), label: '1d'.tr),
+        IOS27PickerOption(value: const Duration(days: 3), label: '3d'.tr),
+      ],
     );
   }
 
   Widget _buildCacheImageExpireDuration() {
-    return ListTile(
-      title: Text('cacheImageExpireDuration'.tr),
-      subtitle: Text('cacheImageExpireDurationHint'.tr),
-      trailing: DropdownButton<Duration>(
-        value: networkSetting.cacheImageExpireDuration.value,
-        elevation: 4,
-        alignment: AlignmentDirectional.centerEnd,
-        onChanged: (Duration? newValue) => networkSetting.saveCacheImageExpireDuration(newValue!),
-        items: [
-          DropdownMenuItem(child: Text('1d'.tr), value: const Duration(days: 1)),
-          DropdownMenuItem(child: Text('2d'.tr), value: const Duration(days: 2)),
-          DropdownMenuItem(child: Text('3d'.tr), value: const Duration(days: 3)),
-          DropdownMenuItem(child: Text('5d'.tr), value: const Duration(days: 5)),
-          DropdownMenuItem(child: Text('7d'.tr), value: const Duration(days: 7)),
-          DropdownMenuItem(child: Text('14d'.tr), value: const Duration(days: 14)),
-          DropdownMenuItem(child: Text('30d'.tr), value: const Duration(days: 30)),
-        ],
-      ),
+    return IOS27PickerTile<Duration>(
+      title: 'cacheImageExpireDuration'.tr,
+      subtitle: 'cacheImageExpireDurationHint'.tr,
+      value: networkSetting.cacheImageExpireDuration.value,
+      onChanged: networkSetting.saveCacheImageExpireDuration,
+      options: [
+        IOS27PickerOption(value: const Duration(days: 1), label: '1d'.tr),
+        IOS27PickerOption(value: const Duration(days: 2), label: '2d'.tr),
+        IOS27PickerOption(value: const Duration(days: 3), label: '3d'.tr),
+        IOS27PickerOption(value: const Duration(days: 5), label: '5d'.tr),
+        IOS27PickerOption(value: const Duration(days: 7), label: '7d'.tr),
+        IOS27PickerOption(value: const Duration(days: 14), label: '14d'.tr),
+        IOS27PickerOption(value: const Duration(days: 30), label: '30d'.tr),
+      ],
     );
   }
 
@@ -109,15 +132,9 @@ class SettingNetworkPage extends StatelessWidget {
     required Future<void> Function(int) onSave,
   }) {
     return Obx(
-      () => ListTile(
-        title: Text(title),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('${value.value} ms', style: UIConfig.settingPageListTileTrailingTextStyle(context)),
-            const Icon(Icons.keyboard_arrow_right).marginOnly(left: 4),
-          ],
-        ),
+      () => IOS27NavigationTile(
+        title: title,
+        trailingText: '${value.value} ms',
         onTap: () async {
           int? result = await showDialog<int>(
             context: context,
@@ -166,11 +183,30 @@ class _TimeoutSettingDialogState extends State<_TimeoutSettingDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
     return AlertDialog(
-      title: Text(widget.title),
-      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+      backgroundColor: IOS27Palette.elevatedSurface(context),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(IOS27Palette.dialogRadius),
+        side: BorderSide(
+          color: IOS27Palette.separator(context).withValues(alpha: 0.3),
+          width: 0.5,
+        ),
+      ),
+      title: Text(
+        widget.title,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.3,
+          color: IOS27Palette.label(context),
+        ),
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(24, 14, 24, 16),
       content: SizedBox(
-        width: 360,
+        width: 340,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -179,46 +215,102 @@ class _TimeoutSettingDialogState extends State<_TimeoutSettingDialog> {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text('$value', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                Text(
+                  '$value',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: IOS27Palette.label(context),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
                 const SizedBox(width: 4),
-                Text('ms', style: TextStyle(fontSize: 14, color: Theme.of(context).hintColor)),
+                Text(
+                  'ms',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: IOS27Palette.secondaryLabel(context),
+                  ),
+                ),
               ],
             ),
-            Slider(
-              value: value.toDouble(),
-              min: min.toDouble(),
-              max: max.toDouble(),
-              divisions: (max - min) ~/ step,
-              label: '$value ms',
-              onChanged: (double v) => _setValue(v.round()),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: CupertinoSlider(
+                value: value.toDouble(),
+                min: min.toDouble(),
+                max: max.toDouble(),
+                divisions: (max - min) ~/ step,
+                activeColor: accent,
+                onChanged: (double v) => _setValue(v.round()),
+              ),
             ),
+            const SizedBox(height: 10),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                color: IOS27Palette.label(context),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
                 IntRangeTextInputFormatter(minValue: min, maxValue: max),
               ],
               decoration: InputDecoration(
                 isDense: true,
+                filled: true,
+                fillColor: IOS27Palette.fill(context).withValues(alpha: 0.7),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 suffixText: 'ms',
+                suffixStyle: TextStyle(fontSize: 13.5, color: IOS27Palette.secondaryLabel(context)),
                 errorText: _hasError() ? 'invalid'.tr : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: accent, width: 1.2),
+                ),
               ),
               onSubmitted: (String text) => _confirm(),
               onChanged: (String text) {
                 int? parsed = _parse();
                 if (parsed != null) {
                   setState(() => value = parsed);
+                } else {
+                  setState(() {});
                 }
               },
             ),
           ],
         ),
       ),
+      actionsAlignment: MainAxisAlignment.end,
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       actions: [
-        TextButton(onPressed: backRoute, child: Text('cancel'.tr)),
-        TextButton(onPressed: _confirm, child: Text('OK'.tr)),
+        CupertinoButton(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          minimumSize: const Size(44, 36),
+          onPressed: backRoute,
+          child: Text(
+            'cancel'.tr,
+            style: TextStyle(fontSize: 15, color: IOS27Palette.secondaryLabel(context)),
+          ),
+        ),
+        CupertinoButton(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          minimumSize: const Size(44, 36),
+          onPressed: _confirm,
+          child: Text(
+            'OK'.tr,
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: accent),
+          ),
+        ),
       ],
     );
   }

@@ -1,10 +1,15 @@
+import 'dart:ui';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:jhentai/src/pages/layout/mobile_v2/mobile_layout_page_v2_logic.dart';
 import 'package:jhentai/src/pages/layout/mobile_v2/notification/tap_menu_button_notification.dart';
 import 'package:jhentai/src/setting/style_setting.dart';
 import 'package:jhentai/src/service/log.dart';
 import 'package:jhentai/src/widget/eh_wheel_speed_controller.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../config/ui_config.dart';
 import '../../mixin/scroll_to_top_logic_mixin.dart';
@@ -51,34 +56,134 @@ abstract class BasePage<L extends BasePageLogic, S extends BasePageState> extend
       init: logic,
       builder: (_) => Scaffold(
         backgroundColor: UIConfig.backGroundColor(context),
+        extendBodyBehindAppBar: true,
         appBar: showFilterButton || showJumpButton || showMenuButton || showTitle ? buildAppBar(context) : null,
-        body: SafeArea(child: buildBody(context)),
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: Builder(
+            builder: buildBody,
+          ),
+        ),
         floatingActionButton: showScroll2TopButton ? buildFloatingActionButton() : null,
       ),
     );
   }
 
   AppBar? buildAppBar(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+    final bool canPop = ModalRoute.of(context)?.canPop ?? false;
     return AppBar(
-      leading: showMenuButton ? buildAppBarMenuButton(context) : null,
-      title: showTitle ? Text(name!) : null,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 52,
+      automaticallyImplyLeading: false,
+      leadingWidth: (showMenuButton || canPop) ? 58 : null,
+      leading: showMenuButton
+          ? Center(child: buildAppBarMenuButton(context))
+          : canPop
+              ? Center(
+                  child: LiquidGlassIconButton(
+                    size: 36,
+                    icon: const Icon(CupertinoIcons.chevron_back, size: 19),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                )
+              : null,
+      title: showTitle && name != null
+          ? Text(
+              name!,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.35,
+                color: IOS27Palette.label(context),
+              ),
+            )
+          : null,
       centerTitle: true,
-      actions: buildAppBarActions(),
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Container(
+            decoration: BoxDecoration(
+              color: IOS27Palette.groupedBackground(context).withValues(alpha: isDark ? 0.50 : 0.65),
+              border: Border(
+                bottom: BorderSide(
+                  color: IOS27Palette.separator(context).withValues(alpha: 0.25),
+                  width: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        ValueListenableBuilder<bool>(
+          valueListenable: MobileLayoutPageV2Logic.rightDrawerOpenNotifier,
+          builder: (_, isRightDrawerOpen, child) => AnimatedOpacity(
+            opacity: isRightDrawerOpen ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            child: IgnorePointer(
+              ignoring: isRightDrawerOpen,
+              child: child,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ...buildAppBarActions(),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
   Widget buildAppBarMenuButton(BuildContext context) {
-    return IconButton(
-      icon: Icon(Icons.menu, size: 20),
-      onPressed: () => TapMenuButtonNotification().dispatch(context),
+    return ValueListenableBuilder<bool>(
+      valueListenable: MobileLayoutPageV2Logic.leftDrawerOpenNotifier,
+      builder: (_, isLeftDrawerOpen, child) => AnimatedOpacity(
+        opacity: isLeftDrawerOpen ? 0.0 : 1.0,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        child: IgnorePointer(
+          ignoring: isLeftDrawerOpen,
+          child: child,
+        ),
+      ),
+      child: LiquidGlassIconButton(
+        size: 36,
+        icon: const Icon(CupertinoIcons.sidebar_left, size: 18),
+        onPressed: () => TapMenuButtonNotification().dispatch(context),
+      ),
     );
   }
 
   List<Widget> buildAppBarActions() {
     return [
       if (showJumpButton && state.galleries.isNotEmpty)
-        IconButton(icon: Icon(Icons.send, size: 20), onPressed: logic.handleTapJumpButton),
-      if (showFilterButton) IconButton(icon: const Icon(Icons.filter_alt_outlined, size: 28), onPressed: logic.handleTapFilterButton),
+        Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: LiquidGlassIconButton(
+            size: 36,
+            icon: const Icon(CupertinoIcons.paperplane, size: 17),
+            onPressed: logic.handleTapJumpButton,
+          ),
+        ),
+      if (showFilterButton)
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: LiquidGlassIconButton(
+            size: 36,
+            icon: const Icon(CupertinoIcons.slider_horizontal_3, size: 18),
+            onPressed: logic.handleTapFilterButton,
+          ),
+        ),
     ];
   }
 
@@ -93,20 +198,23 @@ abstract class BasePage<L extends BasePageLogic, S extends BasePageState> extend
       init: logic,
       builder: (_) => state.galleries.isEmpty && state.loadingState != LoadingState.idle
           ? buildCenterStatusIndicator()
-          : NotificationListener<UserScrollNotification>(
-              onNotification: logic.onUserScroll,
-              child: EHWheelSpeedController(
-                controller: state.scrollController,
-                child: CustomScrollView(
-                  key: state.pageStorageKey,
+          : Builder(
+              builder: (listContext) => NotificationListener<UserScrollNotification>(
+                onNotification: logic.onUserScroll,
+                child: EHWheelSpeedController(
                   controller: state.scrollController,
-                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                  scrollBehavior: UIConfig.scrollBehaviourWithScrollBarWithMouse,
-                  slivers: <Widget>[
-                    buildPullDownIndicator(),
-                    buildGalleryCollection(context),
-                    buildLoadMoreIndicator(),
-                  ],
+                  child: CustomScrollView(
+                    key: state.pageStorageKey,
+                    controller: state.scrollController,
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                    scrollBehavior: UIConfig.scrollBehaviourWithScrollBarWithMouse,
+                    slivers: <Widget>[
+                      SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(listContext).top)),
+                      buildPullDownIndicator(),
+                      buildGalleryCollection(listContext),
+                      buildLoadMoreIndicator(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -143,7 +251,7 @@ abstract class BasePage<L extends BasePageLogic, S extends BasePageState> extend
 
   Widget buildLoadMoreIndicator() {
     return SliverPadding(
-      padding: const EdgeInsets.only(top: 16, bottom: 40),
+      padding: const EdgeInsets.only(top: 16, bottom: 104),
       sliver: SliverToBoxAdapter(
         child: GetBuilder<L>(
           id: logic.loadingStateId,

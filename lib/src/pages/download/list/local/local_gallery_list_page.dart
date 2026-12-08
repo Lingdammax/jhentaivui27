@@ -1,8 +1,12 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/service/local_gallery_service.dart';
+import 'package:jhentai/src/setting/style_setting.dart';
 import 'package:jhentai/src/widget/fade_slide_widget.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 import 'package:path/path.dart' as p;
 
@@ -32,6 +36,9 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      extendBody: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
       appBar: buildAppBar(context),
       body: buildBody(),
       floatingActionButton: buildFloatingActionButton(),
@@ -39,32 +46,25 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
   }
 
   AppBar buildAppBar(BuildContext context) {
-    return AppBar(
-      centerTitle: true,
-      titleSpacing: 0,
+    final Widget helpButton = LiquidGlassIconButton(
+      size: 36,
+      icon: const Icon(CupertinoIcons.question_circle, size: 19),
+      onPressed: () => toast((GetPlatform.isIOS || GetPlatform.isMacOS) ? 'localGalleryHelpInfo4iOSAndMacOS'.tr : 'localGalleryHelpInfo'.tr, isShort: false),
+    );
+    final Widget? navLeading = buildDownloadLeadingButton(context);
+
+    return buildDownloadGlassAppBar(
+      context,
+      leading: styleSetting.isInV2Layout ? navLeading : helpButton,
       title: const DownloadPageSegmentControl(galleryType: DownloadPageGalleryType.local),
-      leading: IconButton(
-        icon: const Icon(Icons.help),
-        onPressed: () => toast((GetPlatform.isIOS || GetPlatform.isMacOS) ? 'localGalleryHelpInfo4iOSAndMacOS'.tr : 'localGalleryHelpInfo'.tr, isShort: false),
-      ),
       actions: [
-        PopupMenuButton(
+        if (styleSetting.isInV2Layout) helpButton,
+        buildDownloadGlassPopupMenu<int>(
+          context,
           itemBuilder: (context) {
             return [
-              PopupMenuItem(
-                value: 0,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [const Icon(Icons.grid_view), const SizedBox(width: 12), Text('switch2GridMode'.tr)],
-                ),
-              ),
-              PopupMenuItem(
-                value: 1,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [const Icon(Icons.refresh), const SizedBox(width: 12), Text('refresh'.tr)],
-                ),
-              ),
+              buildDownloadPopupMenuItem(context, value: 0, icon: CupertinoIcons.square_grid_2x2, label: 'switch2GridMode'.tr),
+              buildDownloadPopupMenuItem(context, value: 1, icon: CupertinoIcons.refresh, label: 'refresh'.tr),
             ];
           },
           onSelected: (value) {
@@ -81,37 +81,40 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
   }
 
   Widget buildBody() {
-    return GetBuilder<LocalGalleryService>(
-      id: localGalleryService.galleryCountChangedId,
-      builder: (_) => GetBuilder<LocalGalleryListPageLogic>(
-        id: logic.bodyId,
-        builder: (_) => LoadingStateIndicator(
-          loadingState: localGalleryService.loadingState,
-          successWidgetBuilder: () => NotificationListener<UserScrollNotification>(
-            onNotification: logic.onUserScroll,
-            child: EHWheelSpeedController(
-              controller: state.scrollController,
-              child: ListView.builder(
+    return Builder(
+      builder: (context) => GetBuilder<LocalGalleryService>(
+        id: localGalleryService.galleryCountChangedId,
+        builder: (_) => GetBuilder<LocalGalleryListPageLogic>(
+          id: logic.bodyId,
+          builder: (_) => LoadingStateIndicator(
+            loadingState: localGalleryService.loadingState,
+            successWidgetBuilder: () => NotificationListener<UserScrollNotification>(
+              onNotification: logic.onUserScroll,
+              child: EHWheelSpeedController(
                 controller: state.scrollController,
-                padding: const EdgeInsets.only(bottom: 80),
-                itemCount: logic.computeItemCount(),
-                itemBuilder: (context, index) {
-                  if (logic.isAtRootPath) {
-                    return rootDirectoryItemBuilder(context, index);
-                  }
+                child: ListView.builder(
+                  controller: state.scrollController,
+                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                  padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 10, bottom: 108),
+                  itemCount: logic.computeItemCount(),
+                  itemBuilder: (context, index) {
+                    if (logic.isAtRootPath) {
+                      return rootDirectoryItemBuilder(context, index);
+                    }
 
-                  if (index == 0) {
-                    return parentDirectoryItemBuilder(context);
-                  }
+                    if (index == 0) {
+                      return parentDirectoryItemBuilder(context);
+                    }
 
-                  index--;
+                    index--;
 
-                  if (index < logic.computeCurrentDirectoryCount()) {
-                    return childDirectoryItemBuilder(context, index);
-                  }
+                    if (index < logic.computeCurrentDirectoryCount()) {
+                      return childDirectoryItemBuilder(context, index);
+                    }
 
-                  return galleryItemBuilder(context, index - logic.computeCurrentDirectoryCount());
-                },
+                    return galleryItemBuilder(context, index - logic.computeCurrentDirectoryCount());
+                  },
+                ),
               ),
             ),
           ),
@@ -123,57 +126,58 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
   Widget rootDirectoryItemBuilder(BuildContext context, int index) {
     String childPath = logic.computeChildPath(index);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => logic.pushRoute(childPath),
-      child: _buildDirectory(
-        context,
-        logic.isAtRootPath ? childPath : p.relative(childPath, from: state.currentPath),
-        Icons.folder_special,
-      ).marginAll(5),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => logic.pushRoute(childPath),
+        child: _buildDirectory(
+          context,
+          logic.isAtRootPath ? childPath : p.relative(childPath, from: state.currentPath),
+          CupertinoIcons.tray_full_fill,
+          showChevron: true,
+        ),
+      ),
     );
   }
 
   Widget parentDirectoryItemBuilder(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: logic.backRoute,
-      child: _buildDirectory(context, '/..', Icons.keyboard_return).marginAll(5),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: logic.backRoute,
+        child: _buildDirectory(context, '/..', CupertinoIcons.arrow_turn_up_left),
+      ),
     );
   }
 
   Widget childDirectoryItemBuilder(BuildContext context, int index) {
     String childPath = logic.computeChildPath(index);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => logic.pushRoute(childPath),
-      child: _buildDirectory(
-        context,
-        logic.isAtRootPath ? childPath : p.relative(childPath, from: state.currentPath),
-        Icons.folder_open,
-      ).marginAll(5),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => logic.pushRoute(childPath),
+        child: _buildDirectory(
+          context,
+          logic.isAtRootPath ? childPath : p.relative(childPath, from: state.currentPath),
+          CupertinoIcons.folder_fill,
+          showChevron: true,
+        ),
+      ),
     );
   }
 
-  Widget _buildDirectory(BuildContext context, String displayPath, IconData iconData) {
-    return Container(
-      height: UIConfig.groupListHeight,
-      decoration: BoxDecoration(
-        color: UIConfig.groupListColor(context),
-        boxShadow: [if (!Get.isDarkMode) UIConfig.groupListShadow(context)],
-        borderRadius: BorderRadius.circular(15),
-      ),
-      padding: const EdgeInsets.only(right: 40),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
-        child: Row(
-          children: [
-            SizedBox(width: UIConfig.downloadPageGroupHeaderWidth, child: Center(child: Icon(iconData))),
-            Expanded(child: Text(logic.transformDisplayPath(displayPath), maxLines: 1, overflow: TextOverflow.ellipsis))
-          ],
-        ),
-      ),
+  Widget _buildDirectory(BuildContext context, String displayPath, IconData iconData, {bool showChevron = false}) {
+    return buildDownloadGroupCapsule(
+      context,
+      icon: iconData,
+      title: logic.transformDisplayPath(displayPath),
+      trailing: showChevron
+          ? Icon(CupertinoIcons.chevron_forward, size: 15, color: IOS27Palette.tertiaryLabel(context))
+          : null,
     );
   }
 
@@ -188,7 +192,10 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
         onLongPressStart: (details) => logic.showBottomSheet(gallery, context, position: details.globalPosition),
         child: FadeSlideWidget(
           show: !state.removedGalleryTitles.contains(gallery.title),
-          child: _buildGallery(gallery, context).marginAll(5),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: _buildGallery(gallery, context),
+          ),
           afterAnimation: (bool show, bool isInit) {
             if (!show && !isInit) {
               Get.engine.addPostFrameCallback(
@@ -205,14 +212,15 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
   ActionPane _buildEndActionPane(BuildContext context, LocalGallery gallery) {
     return ActionPane(
       motion: const DrawerMotion(),
-      extentRatio: 0.15,
+      extentRatio: 0.18,
       children: [
         SlidableAction(
-          icon: Icons.delete,
-          foregroundColor: UIConfig.alertColor(context),
-          backgroundColor: UIConfig.downloadPageActionBackGroundColor(context),
+          icon: CupertinoIcons.trash,
+          foregroundColor: IOS27Palette.appleRed(context),
+          backgroundColor: IOS27Palette.cardSurface(context),
+          borderRadius: BorderRadius.circular(16),
           onPressed: (BuildContext context) => logic.handleRemoveItem(gallery),
-        )
+        ),
       ],
     );
   }
@@ -221,10 +229,11 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => logic.goToReadPage(gallery),
-      child: SizedBox(
-        height: UIConfig.downloadPageCardHeight,
+      child: Container(
+        height: UIConfig.downloadPageCardHeight + 8,
+        decoration: buildDownloadCardDecoration(context),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(IOS27Palette.cardRadius),
           child: Row(
             children: [
               _buildCover(gallery, context),
@@ -237,12 +246,16 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
   }
 
   Widget _buildCover(LocalGallery gallery, BuildContext context) {
-    return EHImage(
-      galleryImage: gallery.cover,
-      containerWidth: UIConfig.downloadPageCoverWidth,
-      containerHeight: UIConfig.downloadPageCoverHeight,
-      fit: BoxFit.fitWidth,
-      maxBytes: 2 * 1024 * 1024,
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: EHImage(
+        galleryImage: gallery.cover,
+        containerWidth: UIConfig.downloadPageCoverWidth - 10,
+        containerHeight: UIConfig.downloadPageCardHeight - 4,
+        borderRadius: BorderRadius.circular(IOS27Palette.innerMediaRadius),
+        fit: BoxFit.cover,
+        maxBytes: 2 * 1024 * 1024,
+      ),
     );
   }
 
@@ -251,8 +264,19 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(gallery.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: UIConfig.downloadPageCardTitleSize, height: 1.2)),
+        Text(
+          gallery.title,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: UIConfig.downloadPageCardTitleSize,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.25,
+            height: 1.25,
+            color: IOS27Palette.label(context),
+          ),
+        ),
       ],
-    ).paddingOnly(left: 6, right: 10, top: 8, bottom: 5);
+    ).paddingOnly(left: 4, right: 12, top: 10, bottom: 8);
   }
 }

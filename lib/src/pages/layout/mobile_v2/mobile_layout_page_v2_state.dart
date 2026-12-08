@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/extension/list_extension.dart';
@@ -42,8 +43,8 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.home,
         routeName: Routes.dashboard,
-        selectedIcon: const Icon(Icons.home),
-        unselectedIcon: const Icon(Icons.home_outlined),
+        selectedIcon: const Icon(CupertinoIcons.house_fill, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.house, size: 20),
         page: () => preferenceSetting.simpleDashboardMode.isTrue ? const SimpleDashboardPage() : const DashboardPage(),
         scrollController: () => preferenceSetting.simpleDashboardMode.isTrue
             ? Get.find<SimpleDashboardPageLogic>().scroll2TopState.scrollController
@@ -53,8 +54,8 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.search,
         routeName: Routes.mobileV2Search,
-        selectedIcon: const Icon(Icons.search, shadows: [Shadow(blurRadius: 2)]),
-        unselectedIcon: const Icon(Icons.search),
+        selectedIcon: const Icon(CupertinoIcons.search, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.search, size: 20),
         page: () => SearchPageMobileV2(),
         shouldRender: false,
         enterNewRoute: true,
@@ -62,8 +63,8 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.popular,
         routeName: Routes.popular,
-        selectedIcon: const Icon(Icons.whatshot),
-        unselectedIcon: const Icon(Icons.whatshot_outlined),
+        selectedIcon: const Icon(CupertinoIcons.flame_fill, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.flame, size: 20),
         page: () => PopularPage(showMenuButton: true, showTitle: true, name: 'popular'.tr),
         scrollController: () => Get.find<PopularPageLogic>().scroll2TopState.scrollController,
         shouldRender: false,
@@ -71,8 +72,8 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.ranklist,
         routeName: Routes.ranklist,
-        selectedIcon: const Icon(Icons.bar_chart_rounded, shadows: [Shadow(blurRadius: 2)]),
-        unselectedIcon: const Icon(Icons.bar_chart_outlined),
+        selectedIcon: const Icon(CupertinoIcons.chart_bar_fill, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.chart_bar, size: 20),
         page: () => const RanklistPage(showMenuButton: true, showTitle: true),
         scrollController: () => Get.find<RanklistPageLogic>().scroll2TopState.scrollController,
         shouldRender: false,
@@ -80,8 +81,8 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.favorite,
         routeName: Routes.favorite,
-        selectedIcon: const Icon(Icons.favorite),
-        unselectedIcon: const Icon(Icons.favorite_outline),
+        selectedIcon: const Icon(CupertinoIcons.heart_fill, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.heart, size: 20),
         page: () => FavoritePage(showMenuButton: true, showTitle: true, name: 'favorite'.tr),
         scrollController: () => Get.find<FavoritePageLogic>().scroll2TopState.scrollController,
         shouldRender: false,
@@ -89,8 +90,8 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.watched,
         routeName: Routes.watched,
-        selectedIcon: const Icon(Icons.visibility),
-        unselectedIcon: const Icon(Icons.visibility_outlined),
+        selectedIcon: const Icon(CupertinoIcons.eye_fill, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.eye, size: 20),
         page: () => WatchedPage(showMenuButton: true, showTitle: true, name: 'watched'.tr),
         scrollController: () => Get.find<WatchedPageLogic>().scroll2TopState.scrollController,
         shouldRender: false,
@@ -98,8 +99,8 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.history,
         routeName: Routes.history,
-        selectedIcon: const Icon(Icons.history, shadows: [Shadow(blurRadius: 2)]),
-        unselectedIcon: const Icon(Icons.history_outlined),
+        selectedIcon: const Icon(CupertinoIcons.clock_fill, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.clock, size: 20),
         page: () => HistoryPage(showMenuButton: true, showTitle: true, name: 'history'.tr),
         scrollController: () => Get.find<HistoryPageLogic>().scroll2TopState.scrollController,
         shouldRender: false,
@@ -107,16 +108,16 @@ class MobileLayoutPageV2State with DoubleTapToRefreshStateMixin {
       TabBarIcon(
         name: TabBarIconNameEnum.download,
         routeName: Routes.download,
-        selectedIcon: const Icon(Icons.download),
-        unselectedIcon: const Icon(Icons.download_outlined),
+        selectedIcon: const Icon(CupertinoIcons.arrow_down_circle_fill, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.arrow_down_circle, size: 20),
         page: () => const DownloadPage(),
         shouldRender: false,
       ),
       TabBarIcon(
         name: TabBarIconNameEnum.setting,
         routeName: Routes.setting,
-        selectedIcon: const Icon(Icons.settings),
-        unselectedIcon: const Icon(Icons.settings_outlined),
+        selectedIcon: const Icon(CupertinoIcons.gear_solid, size: 20),
+        unselectedIcon: const Icon(CupertinoIcons.gear, size: 20),
         page: () => const SettingPage(),
         shouldRender: false,
         enterNewRoute: true,

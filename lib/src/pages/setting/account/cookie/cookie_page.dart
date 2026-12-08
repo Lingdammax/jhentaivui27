@@ -14,6 +14,9 @@ import 'package:jhentai/src/setting/user_setting.dart';
 import 'package:jhentai/src/utils/cookie_util.dart';
 import 'package:jhentai/src/utils/snack_util.dart';
 import 'package:jhentai/src/utils/toast_util.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 
 import '../../../../exception/eh_site_exception.dart';
@@ -35,41 +38,73 @@ class _CookiePageState extends State<CookiePage> {
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(
         title: Text('accountSetting'.tr),
         actions: [
-          IconButton(icon: const Icon(Icons.copy), onPressed: _copyCookies),
+          LiquidGlassIconButton(
+            size: 36,
+            icon: const Icon(CupertinoIcons.doc_on_doc, size: 18),
+            onPressed: _copyCookies,
+          ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 12),
-        children: ehRequest.cookies
-            .map(
-              (cookie) => ListTile(
-                title: Text(cookie.name),
-                subtitle: Text(cookie.value),
-                trailing: cookie.name == EHConsts.igneousCookieName
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          LoadingStateIndicator(
-                            loadingState: _refreshIgneousState,
-                            loadingWidgetBuilder: () => const CupertinoActivityIndicator().marginOnly(right: 10),
-                            idleWidgetBuilder: () => IconButton(icon: const Icon(Icons.refresh), onPressed: _refreshIgneousCookie),
-                            successWidgetSameWithIdle: true,
-                            errorWidgetSameWithIdle: true,
-                          )
-                        ],
-                      )
-                    : null,
-                onTap: () => _copyCookie(cookie),
-                dense: true,
+      body: Builder(
+        builder: (context) => SafeArea(
+          top: false,
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: ListView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 10, bottom: 48),
+                children: [
+                  IOS27GroupedSection(
+                    children: ehRequest.cookies
+                        .map(
+                          (cookie) => IOS27NavigationTile(
+                            title: cookie.name,
+                            subtitle: cookie.value,
+                            showChevron: false,
+                            trailing: cookie.name == EHConsts.igneousCookieName
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      LoadingStateIndicator(
+                                        loadingState: _refreshIgneousState,
+                                        loadingWidgetBuilder: () => const Padding(
+                                          padding: EdgeInsets.symmetric(horizontal: 8),
+                                          child: CupertinoActivityIndicator(radius: 9),
+                                        ),
+                                        idleWidgetBuilder: () => CupertinoButton(
+                                          padding: const EdgeInsets.all(6),
+                                          minimumSize: const Size(32, 32),
+                                          onPressed: _refreshIgneousCookie,
+                                          child: Icon(CupertinoIcons.refresh, size: 18, color: accent),
+                                        ),
+                                        successWidgetSameWithIdle: true,
+                                        errorWidgetSameWithIdle: true,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(CupertinoIcons.doc_on_doc, size: 16, color: IOS27Palette.tertiaryLabel(context)),
+                                    ],
+                                  )
+                                : Icon(CupertinoIcons.doc_on_doc, size: 16, color: IOS27Palette.tertiaryLabel(context)),
+                            onTap: () => _copyCookie(cookie),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
               ),
-            )
-            .toList(),
-      ).withListTileTheme(context),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -172,7 +207,7 @@ class _CookiePageState extends State<CookiePage> {
         _refreshIgneousState = LoadingState.error;
       });
       return;
-    } catch (e, s) {
+    } catch (e) {
       log.error('Refresh igneous failed: $e');
       snack('refreshIgneousFailed'.tr, e.toString());
       setStateSafely(() {

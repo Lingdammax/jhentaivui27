@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../../routes/routes.dart';
 import '../../../../setting/style_setting.dart';
@@ -19,37 +22,54 @@ class SettingPageListStylePage extends StatelessWidget {
     PageListStyleItem(name: 'history'.tr, route: Routes.history, show: () => true),
   ];
 
+  List<IOS27PickerOption<ListMode?>> _listModeOptions() => [
+        IOS27PickerOption(value: null, label: 'global'.tr),
+        IOS27PickerOption(value: ListMode.flat, label: 'flat'.tr),
+        IOS27PickerOption(value: ListMode.flatWithoutTags, label: 'flatWithoutTags'.tr),
+        IOS27PickerOption(value: ListMode.listWithTags, label: 'listWithTags'.tr),
+        IOS27PickerOption(value: ListMode.listWithoutTags, label: 'listWithoutTags'.tr),
+        IOS27PickerOption(value: ListMode.waterfallFlowSmall, label: 'waterfallFlowSmall'.tr),
+        IOS27PickerOption(value: ListMode.waterfallFlowMedium, label: 'waterfallFlowMedium'.tr),
+        IOS27PickerOption(value: ListMode.waterfallFlowBig, label: 'waterfallFlowBig'.tr),
+      ];
+
   @override
   Widget build(BuildContext context) {
+    final List<IOS27PickerOption<ListMode?>> options = _listModeOptions();
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: Text('pageListStyle'.tr)),
-      body: Obx(
-        () => ListView(
-          padding: const EdgeInsets.only(top: 16),
-          children: items
-              .where((item) => item.show())
-              .map(
-                (item) => ListTile(
-                  title: Text(item.name),
-                  trailing: DropdownButton<ListMode?>(
-                    value: styleSetting.pageListMode[item.route],
-                    elevation: 4,
-                    alignment: AlignmentDirectional.centerEnd,
-                    onChanged: (value) => styleSetting.savePageListMode(item.route, value),
-                    items: [
-                      DropdownMenuItem(child: Text('global'.tr), value: null),
-                      DropdownMenuItem(child: Text('flat'.tr), value: ListMode.flat),
-                      DropdownMenuItem(child: Text('flatWithoutTags'.tr), value: ListMode.flatWithoutTags),
-                      DropdownMenuItem(child: Text('listWithTags'.tr), value: ListMode.listWithTags),
-                      DropdownMenuItem(child: Text('listWithoutTags'.tr), value: ListMode.listWithoutTags),
-                      DropdownMenuItem(child: Text('waterfallFlowSmall'.tr), value: ListMode.waterfallFlowSmall),
-                      DropdownMenuItem(child: Text('waterfallFlowMedium'.tr), value: ListMode.waterfallFlowMedium),
-                      DropdownMenuItem(child: Text('waterfallFlowBig'.tr), value: ListMode.waterfallFlowBig),
-                    ],
-                  ),
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(title: Text('pageListStyle'.tr)),
+      body: Builder(
+        builder: (context) => SafeArea(
+          top: false,
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Obx(
+                () => ListView(
+                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                  padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 10, bottom: 48),
+                  children: [
+                    IOS27GroupedSection(
+                      children: items
+                          .where((item) => item.show())
+                          .map(
+                            (item) => IOS27PickerTile<ListMode?>(
+                              title: item.name,
+                              value: styleSetting.pageListMode[item.route],
+                              onChanged: (value) => styleSetting.savePageListMode(item.route, value),
+                              options: options,
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
                 ),
-              )
-              .toList(),
+              ),
+            ),
+          ),
         ),
       ),
     );

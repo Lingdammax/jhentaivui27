@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:blur/blur.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/config/ui_config.dart';
@@ -11,6 +12,8 @@ import 'package:jhentai/src/pages/download/mixin/archive/archive_download_page_l
 import 'package:jhentai/src/pages/download/mixin/archive/archive_download_page_mixin.dart';
 import 'package:jhentai/src/pages/download/mixin/archive/archive_download_page_state_mixin.dart';
 import 'package:jhentai/src/service/super_resolution_service.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../../model/gallery_image.dart';
 import '../../../../routes/routes.dart';
@@ -40,56 +43,33 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
 
   @override
   List<Widget> buildAppBarActions(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+    final Color accent = Theme.of(context).colorScheme.primary;
     return [
       GetBuilder<ArchiveGridDownloadPageLogic>(
         global: false,
         init: logic,
         id: logic.editButtonId,
-        builder: (_) => IconButton(
-          icon: const Icon(Icons.sort),
-          selectedIcon: const Icon(Icons.save),
+        builder: (_) => LiquidGlassIconButton(
+          size: 36,
+          tintColor: state.inEditMode ? accent.withValues(alpha: isDark ? 0.34 : 0.22) : null,
+          icon: Icon(
+            state.inEditMode ? CupertinoIcons.checkmark_alt : CupertinoIcons.arrow_up_arrow_down,
+            size: 17,
+            color: state.inEditMode ? accent : null,
+          ),
           onPressed: logic.toggleEditMode,
-          isSelected: state.inEditMode,
         ),
       ),
-      PopupMenuButton(
+      buildDownloadGlassPopupMenu<int>(
+        context,
         itemBuilder: (context) {
           return [
-            PopupMenuItem(
-              value: 0,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [const Icon(Icons.view_list), const SizedBox(width: 12), Text('switch2ListMode'.tr)],
-              ),
-            ),
-            PopupMenuItem(
-              value: 1,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [const Icon(Icons.done_all), const SizedBox(width: 12), Text('multiSelect'.tr)],
-              ),
-            ),
-            PopupMenuItem(
-              value: 2,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [const Icon(Icons.play_arrow), const SizedBox(width: 12), Text('resumeAllTasks'.tr)],
-              ),
-            ),
-            PopupMenuItem(
-              value: 3,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [const Icon(Icons.pause), const SizedBox(width: 12), Text('pauseAllTasks'.tr)],
-              ),
-            ),
-            PopupMenuItem(
-              value: 4,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [const Icon(Icons.search), const SizedBox(width: 12), Text('search'.tr)],
-              ),
-            ),
+            buildDownloadPopupMenuItem(context, value: 0, icon: CupertinoIcons.list_bullet, label: 'switch2ListMode'.tr),
+            buildDownloadPopupMenuItem(context, value: 1, icon: CupertinoIcons.checkmark_alt_circle, label: 'multiSelect'.tr),
+            buildDownloadPopupMenuItem(context, value: 2, icon: CupertinoIcons.play_fill, label: 'resumeAllTasks'.tr),
+            buildDownloadPopupMenuItem(context, value: 3, icon: CupertinoIcons.pause_fill, label: 'pauseAllTasks'.tr),
+            buildDownloadPopupMenuItem(context, value: 4, icon: CupertinoIcons.search, label: 'search'.tr),
           ];
         },
         onSelected: (value) {
@@ -141,13 +121,13 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
                 }
 
                 return ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                   child: Blur(
                     blur: 1,
                     blurColor: UIConfig.downloadPageGridCoverBlurColor,
                     colorOpacity: 0.6,
                     child: cover,
-                    overlay: const Icon(Icons.download, color: UIConfig.downloadPageGridCoverOverlayColor),
+                    overlay: const Icon(CupertinoIcons.arrow_down_circle_fill, size: 20, color: UIConfig.downloadPageGridCoverOverlayColor),
                   ),
                 );
               },
@@ -161,23 +141,29 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
   }
 
   @override
-  GridGallery galleryBuilder(BuildContext context, ArchiveDownloadedData archive, bool inEditMode) {
-    return GridGallery(
-      title: archive.title,
-      widget: GetBuilder<ArchiveGridDownloadPageLogic>(
-        id: '${logic.itemCardId}::${archive.gid}',
-        builder: (_) {
-          ArchiveDownloadInfo archiveDownloadInfo = archiveDownloadService.archiveDownloadInfos[archive.gid]!;
+  Widget galleryBuilder(BuildContext context, ArchiveDownloadedData archive, bool inEditMode) {
+    return GetBuilder<ArchiveGridDownloadPageLogic>(
+      id: '${logic.itemCardId}::${archive.gid}',
+      builder: (_) {
+        final bool selected = state.selectedGids.contains(archive.gid);
+        ArchiveDownloadInfo archiveDownloadInfo = archiveDownloadService.archiveDownloadInfos[archive.gid]!;
 
-          return GetBuilder<ArchiveDownloadService>(
+        return GridGallery(
+          title: archive.title,
+          selected: selected,
+          widget: GetBuilder<ArchiveDownloadService>(
             id: '${ArchiveDownloadService.archiveStatusId}::${archive.gid}',
             builder: (_) {
               Widget cover = buildGalleryImage(GalleryImage(url: archive.coverUrl));
 
               if (archiveDownloadService.archiveDownloadInfos[archive.gid]?.archiveStatus == ArchiveStatus.completed) {
-                if (state.selectedGids.contains(archive.gid)) {
+                if (selected) {
                   return Stack(
-                    children: [cover, _buildSelectedIcon()],
+                    fit: StackFit.expand,
+                    children: [
+                      cover,
+                      Positioned(top: 6, left: 6, child: buildDownloadSelectedBadge(context)),
+                    ],
                   );
                 } else {
                   return cover;
@@ -185,11 +171,12 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
               }
 
               return Stack(
+                fit: StackFit.expand,
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(IOS27Palette.innerMediaRadius),
                     child: Blur(
-                      blur: 1,
+                      blur: 1.5,
                       blurColor: UIConfig.downloadPageGridCoverBlurColor,
                       colorOpacity: 0.6,
                       child: cover,
@@ -198,35 +185,22 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
                   _buildCircularProgressIndicator(archive, archiveDownloadInfo),
                   _buildDownloadProgress(archive, archiveDownloadInfo),
                   _buildActionButton(archiveDownloadInfo, archive),
-                  if (state.selectedGids.contains(archive.gid)) _buildSelectedIcon(),
+                  if (selected) Positioned(top: 6, left: 6, child: buildDownloadSelectedBadge(context)),
                 ],
               );
             },
-          );
-        },
-      ),
-      parseFromBot: archiveDownloadService.archiveDownloadInfos[archive.gid]?.parseSource == ArchiveParseSource.bot.code,
-      isOriginal: archive.isOriginal,
-      gid: archive.gid,
-      superResolutionType: SuperResolutionType.archive,
-      onTapWidget: inEditMode ? null : () => logic.handleTapItem(archive),
-      onTapTitle: inEditMode ? null : () => logic.handleTapTitle(archive),
-      onLongPress: inEditMode ? null : (position) => logic.handleLongPressOrSecondaryTapItem(archive, context, position: position),
-      onSecondTap: inEditMode ? null : (position) => logic.handleLongPressOrSecondaryTapItem(archive, context, position: position),
-      onTertiaryTap: inEditMode ? null : () => logic.handleTapTitle(archive),
-    );
-  }
-
-  Widget _buildSelectedIcon() {
-    return Center(
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: UIConfig.downloadPageGridViewSelectIconColor),
-          color: UIConfig.downloadPageGridViewSelectIconBackGroundColor,
-        ),
-        child: const Icon(Icons.check, color: UIConfig.downloadPageGridViewSelectIconColor),
-      ),
+          ),
+          parseFromBot: archiveDownloadService.archiveDownloadInfos[archive.gid]?.parseSource == ArchiveParseSource.bot.code,
+          isOriginal: archive.isOriginal,
+          gid: archive.gid,
+          superResolutionType: SuperResolutionType.archive,
+          onTapWidget: inEditMode ? null : () => logic.handleTapItem(archive),
+          onTapTitle: inEditMode ? null : () => logic.handleTapTitle(archive),
+          onLongPress: inEditMode ? null : (position) => logic.handleLongPressOrSecondaryTapItem(archive, context, position: position),
+          onSecondTap: inEditMode ? null : (position) => logic.handleLongPressOrSecondaryTapItem(archive, context, position: position),
+          onTertiaryTap: inEditMode ? null : () => logic.handleTapTitle(archive),
+        );
+      },
     );
   }
 
@@ -234,17 +208,23 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
     return Center(
       child: GetBuilder<ArchiveDownloadService>(
         id: '${ArchiveDownloadService.archiveSpeedComputerId}::${archive.gid}::${archive.isOriginal}',
-        builder: (_) => ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: UIConfig.downloadPageGridViewCircularProgressSize,
-            minHeight: UIConfig.downloadPageGridViewCircularProgressSize,
-          ),
-          child: CircularProgressIndicator(
-            value: archiveDownloadInfo.speedComputer.downloadedBytes / archiveDownloadInfo.size,
-            color: UIConfig.downloadPageGridProgressColor,
-            backgroundColor: UIConfig.downloadPageGridProgressBackGroundColor,
-          ),
-        ),
+        builder: (_) {
+          final double progress = archiveDownloadInfo.size > 0
+              ? (archiveDownloadInfo.speedComputer.downloadedBytes / archiveDownloadInfo.size).clamp(0.0, 1.0)
+              : 0.0;
+          return ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: UIConfig.downloadPageGridViewCircularProgressSize,
+              minHeight: UIConfig.downloadPageGridViewCircularProgressSize,
+            ),
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              value: progress,
+              color: UIConfig.downloadPageGridProgressColor,
+              backgroundColor: UIConfig.downloadPageGridProgressBackGroundColor,
+            ),
+          );
+        },
       ),
     );
   }
@@ -255,7 +235,11 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
         id: '${ArchiveDownloadService.archiveSpeedComputerId}::${archive.gid}::${archive.isOriginal}',
         builder: (_) => Text(
           '${byte2String(archiveDownloadInfo.speedComputer.downloadedBytes.toDouble())} / ${byte2String(archiveDownloadInfo.size.toDouble())}',
-          style: const TextStyle(fontSize: UIConfig.downloadPageGridViewInfoTextSize, color: UIConfig.downloadPageGridTextColor),
+          style: const TextStyle(
+            fontSize: UIConfig.downloadPageGridViewInfoTextSize,
+            color: UIConfig.downloadPageGridTextColor,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
         ),
       ).marginOnly(top: 60),
     );
@@ -277,17 +261,22 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
                       id: '${ArchiveDownloadService.archiveSpeedComputerId}::${archive.gid}::${archive.isOriginal}',
                       builder: (_) => Text(
                         archiveDownloadInfo.speedComputer.speed,
-                        style: const TextStyle(fontSize: UIConfig.downloadPageGridViewSpeedTextSize, color: UIConfig.downloadPageGridTextColor),
+                        style: const TextStyle(
+                          fontSize: UIConfig.downloadPageGridViewSpeedTextSize,
+                          color: UIConfig.downloadPageGridTextColor,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                     )
                   : Icon(
                       archiveDownloadInfo.archiveStatus == ArchiveStatus.needReUnlock
-                          ? Icons.lock_open
+                          ? CupertinoIcons.lock_open_fill
                           : archiveDownloadInfo.archiveStatus == ArchiveStatus.paused
-                              ? Icons.play_arrow
+                              ? CupertinoIcons.play_fill
                               : archiveDownloadInfo.archiveStatus == ArchiveStatus.completed
-                                  ? Icons.done
-                                  : Icons.file_open,
+                                  ? CupertinoIcons.checkmark_alt
+                                  : CupertinoIcons.doc_fill,
+                      size: 18,
                       color: UIConfig.downloadPageGridTextColor,
                     ),
         ),

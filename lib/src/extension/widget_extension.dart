@@ -22,11 +22,24 @@ extension WidgetExtension on Widget {
   }
 
   Widget withListTileTheme(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme.copyWith(
-              bodyMedium: TextStyle(fontSize: UIConfig.settingPageListTileSubTitleTextSize, color: UIConfig.onBackGroundColor(context)),
-              bodySmall: TextStyle(color: UIConfig.settingPageListTileSubTitleColor(context)),
+              titleMedium: TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w400,
+                letterSpacing: -0.2,
+                color: UIConfig.onBackGroundColor(context),
+              ),
+              bodyMedium: TextStyle(
+                fontSize: UIConfig.settingPageListTileSubTitleTextSize,
+                color: UIConfig.onBackGroundColor(context),
+              ),
+              bodySmall: TextStyle(
+                fontSize: 12.5,
+                color: isDark ? const Color(0x99EBEBF5) : const Color(0x993C3C43),
+              ),
             ),
       ),
       child: this,

@@ -9,6 +9,9 @@ import 'package:jhentai/src/routes/routes.dart';
 import 'package:jhentai/src/utils/route_util.dart';
 import 'package:jhentai/src/widget/eh_wheel_speed_controller.dart';
 import 'package:jhentai/src/widget/eh_dashboard_card.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 
 import '../../../config/ui_config.dart';
@@ -38,13 +41,21 @@ class DashboardPage extends BasePage {
   @override
   List<Widget> buildAppBarActions() {
     return [
-      IconButton(
-        icon: const Icon(Icons.search),
-        onPressed: () => toRoute(Routes.mobileV2Search),
+      Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.search, size: 18),
+          onPressed: () => toRoute(Routes.mobileV2Search),
+        ),
       ),
-      IconButton(
-        icon: const Icon(Icons.more_vert),
-        onPressed: MobileLayoutPageV2State.scaffoldKey.currentState?.openEndDrawer,
+      Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.ellipsis, size: 18),
+          onPressed: () => MobileLayoutPageV2State.scaffoldKey.currentState?.openEndDrawer(),
+        ),
       ),
     ];
   }
@@ -53,25 +64,28 @@ class DashboardPage extends BasePage {
   Widget buildBody(BuildContext context) {
     return GetBuilder<DashboardPageLogic>(
       id: logic.bodyId,
-      builder: (_) => NotificationListener<UserScrollNotification>(
-        onNotification: logic.onUserScroll,
-        child: EHWheelSpeedController(
-          controller: state.scrollController,
-          child: CustomScrollView(
-            key: state.pageStorageKey,
+      builder: (_) => Builder(
+        builder: (listContext) => NotificationListener<UserScrollNotification>(
+          onNotification: logic.onUserScroll,
+          child: EHWheelSpeedController(
             controller: state.scrollController,
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            scrollBehavior: UIConfig.scrollBehaviourWithScrollBarWithMouse,
-            slivers: [
-              buildPullDownIndicator(),
-              _buildRanklistDesc(),
-              _buildRanklist(),
-              _buildPopularListDesc(),
-              _buildPopular(),
-              _buildGalleryDesc(context),
-              _buildGalleryBody(context),
-              super.buildLoadMoreIndicator(),
-            ],
+            child: CustomScrollView(
+              key: state.pageStorageKey,
+              controller: state.scrollController,
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              scrollBehavior: UIConfig.scrollBehaviourWithScrollBarWithMouse,
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(listContext).top)),
+                buildPullDownIndicator(),
+                _buildRanklistDesc(),
+                _buildRanklist(),
+                _buildPopularListDesc(),
+                _buildPopular(),
+                _buildGalleryDesc(listContext),
+                _buildGalleryBody(listContext),
+                super.buildLoadMoreIndicator(),
+              ],
+            ),
           ),
         ),
       ),
@@ -109,7 +123,7 @@ class DashboardPage extends BasePage {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               itemCount: state.ranklistGalleries.length,
               itemBuilder: (_, index) => EHDashboardCard(gallery: state.ranklistGalleries[index], badge: _getRanklistBadge(index)),
-              separatorBuilder: (_, __) => const VerticalDivider(),
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
               scrollCacheExtent: ScrollCacheExtent.pixels(2000),
             ).enableMouseDrag(withScrollBar: false).fadeIn(),
           ),
@@ -141,7 +155,7 @@ class DashboardPage extends BasePage {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               itemCount: state.popularGalleries.length,
               itemBuilder: (_, index) => EHDashboardCard(gallery: state.popularGalleries[index]),
-              separatorBuilder: (_, __) => const VerticalDivider(),
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
               scrollCacheExtent: ScrollCacheExtent.pixels(2000),
             ).enableMouseDrag(withScrollBar: false).fadeIn(),
           ),
@@ -152,19 +166,20 @@ class DashboardPage extends BasePage {
 
   Widget _buildGalleryDesc(BuildContext context) {
     return SliverPadding(
-      padding: const EdgeInsets.only(left: 10, right: 10, top: 20),
+      padding: const EdgeInsets.only(left: 14, right: 14, top: 18, bottom: 6),
       sliver: SliverToBoxAdapter(
         child: _GalleryListDesc(
           actions: [
-            IconButton(
-              icon: Icon(Icons.settings, size: 22, color: UIConfig.dashboardPageGalleryDescButtonColor(context)),
+            LiquidGlassIconButton(
+              size: 34,
+              icon: const Icon(CupertinoIcons.slider_horizontal_3, size: 16),
               onPressed: logic.handleTapFilterButton,
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: const VisualDensity(vertical: -4)),
             ),
-            IconButton(
-              icon: Icon(Icons.refresh, size: 25, color: UIConfig.dashboardPageGalleryDescButtonColor(context)),
+            const SizedBox(width: 8),
+            LiquidGlassIconButton(
+              size: 34,
+              icon: const Icon(CupertinoIcons.arrow_clockwise, size: 16),
               onPressed: logic.handleClearAndRefresh,
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: const VisualDensity(vertical: -4, horizontal: -4)),
             ),
           ],
         ),
@@ -198,31 +213,34 @@ class _RankListDesc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🏆 ', style: TextStyle(fontSize: 16)),
-            Text('ranklistBoard'.tr, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          ],
-        ),
-        const Expanded(child: SizedBox()),
-        TextButton(
-          style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 12), visualDensity: const VisualDensity(vertical: -4)),
-          onPressed: () => const TapTabBarButtonNotification(Routes.ranklist).dispatch(context),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'seeAll'.tr,
-                style: TextStyle(color: UIConfig.dashboardPageSeeAllTextColor(context), fontSize: 12, fontWeight: FontWeight.w400, height: 1),
-              ),
-              Icon(Icons.keyboard_arrow_right, color: UIConfig.dashboardPageArrowButtonColor(context)),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        children: [
+          const IOS27IconBadge(icon: CupertinoIcons.chart_bar_fill, color: IOS27Palette.appleOrange, size: 24),
+          const SizedBox(width: 8),
+          Text(
+            'ranklistBoard'.tr,
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, letterSpacing: -0.3, color: IOS27Palette.label(context)),
           ),
-        )
-      ],
+          const Spacer(),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => const TapTabBarButtonNotification(Routes.ranklist).dispatch(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'seeAll'.tr,
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 13.5, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(width: 2),
+                Icon(CupertinoIcons.chevron_forward, size: 14, color: Theme.of(context).colorScheme.primary),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -232,31 +250,34 @@ class _PopularListDesc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🥵 ', style: TextStyle(fontSize: 16)),
-            Text('popular'.tr, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          ],
-        ),
-        const Expanded(child: SizedBox()),
-        TextButton(
-          style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 12), visualDensity: const VisualDensity(vertical: -4)),
-          onPressed: () => const TapTabBarButtonNotification(Routes.popular).dispatch(context),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'seeAll'.tr,
-                style: TextStyle(color: UIConfig.dashboardPageSeeAllTextColor(context), fontSize: 12, fontWeight: FontWeight.w400, height: 1),
-              ),
-              Icon(Icons.keyboard_arrow_right, color: UIConfig.dashboardPageArrowButtonColor(context)),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        children: [
+          const IOS27IconBadge(icon: CupertinoIcons.flame_fill, color: IOS27Palette.applePink, size: 24),
+          const SizedBox(width: 8),
+          Text(
+            'popular'.tr,
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, letterSpacing: -0.3, color: IOS27Palette.label(context)),
           ),
-        )
-      ],
+          const Spacer(),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => const TapTabBarButtonNotification(Routes.popular).dispatch(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'seeAll'.tr,
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 13.5, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(width: 2),
+                Icon(CupertinoIcons.chevron_forward, size: 14, color: Theme.of(context).colorScheme.primary),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -270,15 +291,14 @@ class _GalleryListDesc extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🎁 ', style: TextStyle(fontSize: 16)),
-            Text('newest'.tr, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          ],
+        const IOS27IconBadge(icon: CupertinoIcons.sparkles, color: IOS27Palette.appleBlueLight, size: 24),
+        const SizedBox(width: 8),
+        Text(
+          'newest'.tr,
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, letterSpacing: -0.3, color: IOS27Palette.label(context)),
         ),
-        const Expanded(child: SizedBox()),
-        Row(mainAxisSize: MainAxisSize.min, children: actions)
+        const Spacer(),
+        Row(mainAxisSize: MainAxisSize.min, children: actions),
       ],
     );
   }

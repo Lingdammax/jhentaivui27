@@ -1,12 +1,16 @@
+import 'dart:ui';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:jhentai/src/config/ui_config.dart';
 import 'package:jhentai/src/pages/search/mobile_v2/search_page_mobile_v2_logic.dart';
 import 'package:jhentai/src/pages/search/mobile_v2/search_page_mobile_v2_state.dart';
 import 'package:jhentai/src/routes/routes.dart';
 import 'package:jhentai/src/setting/preference_setting.dart';
 import 'package:jhentai/src/utils/route_util.dart';
 import 'package:jhentai/src/utils/uuid_util.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../service/quick_search_service.dart';
 import '../../base/base_page.dart';
@@ -31,17 +35,24 @@ class SearchPageMobileV2 extends BasePage<SearchPageMobileV2Logic, SearchPageMob
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+
     return GetBuilder<SearchPageMobileV2Logic>(
       global: false,
       init: logic,
       builder: (_) => Obx(
         () => Scaffold(
           key: scaffoldKey,
+          extendBodyBehindAppBar: true,
+          backgroundColor: IOS27Palette.groupedBackground(context),
+          drawerScrimColor: Colors.black.withValues(alpha: isDark ? 0.26 : 0.16),
           appBar: buildAppBar(context),
           drawerEdgeDragWidth: preferenceSetting.drawerGestureEdgeWidth.value.toDouble(),
-          endDrawer: Drawer(width: 278, child: QuickSearchPage(scrollController: quickSearchService.drawerScrollController)),
+          endDrawer: _buildRightDrawer(context),
           endDrawerEnableOpenDragGesture: preferenceSetting.enableQuickSearchDrawerGesture.isTrue,
-          body: SafeArea(child: buildBody(context)),
+          body: Builder(
+            builder: (bodyContext) => SafeArea(top: false, bottom: false, child: buildBody(bodyContext)),
+          ),
           floatingActionButton: buildFloatingActionButton(),
           resizeToAvoidBottomInset: false,
         ),
@@ -49,21 +60,93 @@ class SearchPageMobileV2 extends BasePage<SearchPageMobileV2Logic, SearchPageMob
     );
   }
 
+  Widget _buildRightDrawer(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+    return Drawer(
+      width: 292,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 12, 10, 12),
+          child: LiquidGlassContainer(
+            borderRadius: IOS27Palette.drawerRadius,
+            blurSigma: 28,
+            refraction: 14,
+            chromatic: 1.5,
+            tintOpacity: isDark ? 0.46 : 0.62,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(IOS27Palette.drawerRadius),
+              child: QuickSearchPage(scrollController: quickSearchService.drawerScrollController),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   AppBar? buildAppBar(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+
     return AppBar(
-      leading: GestureDetector(
-        child: IconButton(
-          icon: const Icon(Icons.arrow_back),
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 52,
+      leadingWidth: 56,
+      leading: Center(
+        child: LiquidGlassIconButton(
+          size: 36,
+          icon: const Icon(CupertinoIcons.chevron_back, size: 19),
           onPressed: () => backRoute(currentRoute: Routes.mobileV2Search),
+          onLongPress: () => untilRoute(currentRoute: Routes.mobileV2Search, predicate: (route) => route.isFirst),
         ),
-        onLongPress: () => untilRoute(currentRoute: Routes.mobileV2Search, predicate: (route) => route.isFirst),
       ),
-      title: state.totalCount == null ? null : Text(state.totalCount!.toPrintString()),
+      title: state.totalCount == null
+          ? null
+          : Text(
+              state.totalCount!.toPrintString(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
       titleSpacing: 0,
-      titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 16),
-      bottom: PreferredSize(child: buildSearchField(), preferredSize: const Size(double.infinity, UIConfig.mobileV2SearchBarHeight)),
-      actions: buildActionButtons(visualDensity: const VisualDensity(horizontal: -4)),
+      titleTextStyle: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+        color: IOS27Palette.label(context),
+      ),
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Container(
+            decoration: BoxDecoration(
+              color: IOS27Palette.groupedBackground(context).withValues(alpha: isDark ? 0.50 : 0.65),
+              border: Border(
+                bottom: BorderSide(
+                  color: IOS27Palette.separator(context).withValues(alpha: 0.30),
+                  width: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(48),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+          child: buildSearchField(),
+        ),
+      ),
+      actions: [
+        ...buildActionButtons(compactSize: 34, spacing: 6),
+        const SizedBox(width: 12),
+      ],
     );
   }
 

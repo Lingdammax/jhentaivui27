@@ -1,10 +1,13 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:jhentai/src/config/ui_config.dart';
 import 'package:jhentai/src/extension/get_logic_extension.dart';
 import 'package:jhentai/src/pages/setting/account/login/login_page_logic.dart';
 import 'package:jhentai/src/pages/setting/account/login/login_page_state.dart';
-import 'package:jhentai/src/widget/icon_text_button.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 
 class LoginPage extends StatelessWidget {
@@ -15,47 +18,151 @@ class LoginPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetBuilder<LoginPageLogic>( 
-      builder: (_) => Scaffold(
-        /// set false to deal with keyboard
-        resizeToAvoidBottomInset: false,
-        backgroundColor: UIConfig.loginPageBackgroundColor(context),
-        appBar: AppBar(backgroundColor: UIConfig.loginPageBackgroundColor(context), leading: BackButton(color: UIConfig.loginPageForegroundColor(context))),
-        body: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(child: Text('EHenTai', style: TextStyle(color: UIConfig.loginPageForegroundColor(context), fontSize: 60))),
-            _buildTabBar(context).marginOnly(top: 24),
-            Expanded(child: _buildTabBarView(context).marginOnly(top: 8)),
-          ],
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(
+        title: Text('login'.tr),
+      ),
+      body: Builder(
+        builder: (bodyContext) {
+          final double topInset = MediaQuery.paddingOf(bodyContext).top;
+          final double bottomInset = MediaQuery.viewInsetsOf(bodyContext).bottom;
+
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: EdgeInsets.fromLTRB(20, topInset + 24, 20, bottomInset + 36),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: GetBuilder<LoginPageLogic>(
+                  id: LoginPageLogic.formId,
+                  builder: (_) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildHeader(bodyContext),
+                      const SizedBox(height: 24),
+                      _buildModeSegment(bodyContext),
+                      const SizedBox(height: 20),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        child: KeyedSubtree(
+                          key: ValueKey<LoginType>(state.loginType),
+                          child: _buildActiveForm(bodyContext),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
+    final bool isDark = IOS27Palette.isDark(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LiquidGlassContainer(
+          width: 72,
+          height: 72,
+          borderRadius: 22,
+          blurSigma: 24,
+          refraction: 14,
+          chromatic: 1.5,
+          tintColor: accent.withValues(alpha: isDark ? 0.22 : 0.12),
+          alignment: Alignment.center,
+          child: Icon(
+            CupertinoIcons.person_crop_circle_fill,
+            size: 40,
+            color: accent,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'login'.tr,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.6,
+            color: IOS27Palette.label(context),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'E-Hentai / ExHentai',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w400,
+            letterSpacing: -0.1,
+            color: IOS27Palette.secondaryLabel(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModeSegment(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+
+    return CupertinoSlidingSegmentedControl<LoginType>(
+      groupValue: state.loginType,
+      backgroundColor: IOS27Palette.fill(context).withValues(alpha: isDark ? 0.85 : 0.78),
+      thumbColor: isDark ? const Color(0xFF3A3A3C) : IOS27Palette.lightCardSurface,
+      padding: const EdgeInsets.all(3),
+      children: {
+        LoginType.password: _buildSegmentLabel(context, 'passwordTab'.tr, state.loginType == LoginType.password),
+        LoginType.cookie: _buildSegmentLabel(context, 'cookieTab'.tr, state.loginType == LoginType.cookie),
+        LoginType.web: _buildSegmentLabel(context, 'webTab'.tr, state.loginType == LoginType.web),
+      },
+      onValueChanged: (LoginType? value) {
+        if (value == null || value == state.loginType) {
+          return;
+        }
+        HapticFeedback.selectionClick();
+        state.loginType = value;
+        logic.tabController.index = value.index;
+        logic.update([LoginPageLogic.formId]);
+      },
+    );
+  }
+
+  Widget _buildSegmentLabel(BuildContext context, String text, bool selected) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 13.5,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          letterSpacing: -0.2,
+          color: selected ? IOS27Palette.label(context) : IOS27Palette.secondaryLabel(context),
         ),
       ),
     );
   }
 
-  Widget _buildTabBar(BuildContext context) {
-    return TabBar(
-      controller: logic.tabController,
-      labelColor: UIConfig.loginPageForegroundColor(context),
-      unselectedLabelColor: UIConfig.loginPageForegroundColor(context).withValues(alpha: 0.5),
-      indicatorColor: UIConfig.loginPageForegroundColor(context),
-      tabs: [
-        Tab(text: 'passwordTab'.tr),
-        Tab(text: 'cookieTab'.tr),
-        Tab(text: 'webTab'.tr),
-      ],
-    );
-  }
-
-  Widget _buildTabBarView(BuildContext context) {
-    return TabBarView(
-      controller: logic.tabController,
-      children: [
-        _PasswordTabBody(logic: logic, state: state),
-        _CookieTabBody(logic: logic, state: state),
-        _WebTabBody(logic: logic, state: state),
-      ],
-    );
+  Widget _buildActiveForm(BuildContext context) {
+    switch (state.loginType) {
+      case LoginType.password:
+        return _PasswordTabBody(logic: logic, state: state);
+      case LoginType.cookie:
+        return _CookieTabBody(logic: logic, state: state);
+      case LoginType.web:
+        return _WebTabBody(logic: logic, state: state);
+    }
   }
 }
 
@@ -63,45 +170,72 @@ class _PasswordTabBody extends StatelessWidget {
   final LoginPageLogic logic;
   final LoginPageState state;
 
-  const _PasswordTabBody({required this.logic, required this.state, Key? key}) : super(key: key);
+  const _PasswordTabBody({required this.logic, required this.state});
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 24),
-        child: Container(
-          width: 320,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: UIConfig.loginPageForegroundColor(context), width: 2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildUsernameField(context),
-              _buildPasswordField(context).marginOnly(top: 16),
-              _buildLoginButton(context).marginOnly(top: 24),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IOS27GroupedSection(
+          margin: EdgeInsets.zero,
+          dividerIndent: 48,
+          children: [
+            _buildUsernameField(context),
+            _buildPasswordField(context),
+          ],
+        ),
+        const SizedBox(height: 20),
+        _PrimaryPillButton(
+          onPressed: logic.handleLogin,
+          child: GetBuilder<LoginPageLogic>(
+            id: LoginPageLogic.loadingStateId,
+            builder: (_) => LoadingStateIndicator(
+              useCupertinoIndicator: true,
+              loadingState: state.loginState,
+              indicatorRadius: 10,
+              indicatorColor: Colors.white,
+              idleWidgetBuilder: () => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(CupertinoIcons.arrow_right_circle_fill, size: 19, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    'login'.tr,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
+              ),
+              successWidgetBuilder: () => const Icon(CupertinoIcons.checkmark, color: Colors.white, size: 20),
+              errorWidgetSameWithIdle: true,
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 
   Widget _buildUsernameField(BuildContext context) {
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(40)),
+    return _IOS27InputRow(
+      icon: CupertinoIcons.person_fill,
       child: TextFormField(
+        initialValue: state.userName,
+        textInputAction: TextInputAction.next,
         onEditingComplete: state.passwordFocusNode.requestFocus,
         onChanged: (userName) => state.userName = userName,
+        style: TextStyle(fontSize: 15.5, color: IOS27Palette.label(context)),
         decoration: InputDecoration(
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
           hintText: 'userName'.tr,
-          hintStyle: TextStyle(color: UIConfig.loginPageTextHintColor(context), fontSize: UIConfig.loginPageTextHintSize, height: 1),
-          prefixIcon: Icon(Icons.account_circle, size: 22, color: UIConfig.loginPagePrefixIconColor(context)),
+          hintStyle: TextStyle(fontSize: 15, color: IOS27Palette.tertiaryLabel(context)),
         ),
       ),
     );
@@ -109,54 +243,41 @@ class _PasswordTabBody extends StatelessWidget {
 
   Widget _buildPasswordField(BuildContext context) {
     return GetBuilder<LoginPageLogic>(
-      builder: (_) => Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(40)),
-        height: 48,
-        child: TextFormField(
-          focusNode: state.passwordFocusNode,
-          obscureText: state.obscureText,
-          onChanged: (password) => state.password = password,
-          onFieldSubmitted: (v) => logic.handleLogin(),
-          decoration: InputDecoration(
-            hintText: 'password'.tr,
-            hintStyle: TextStyle(color: UIConfig.loginPageTextHintColor(context), fontSize: UIConfig.loginPageTextHintSize, height: 1),
-            prefixIcon: Icon(Icons.key, size: 22, color: UIConfig.loginPagePrefixIconColor(context)),
-            suffixIcon: InkWell(
-              child: state.obscureText
-                  ? Icon(Icons.visibility, size: 22, color: UIConfig.loginPagePrefixIconColor(context))
-                  : Icon(Icons.visibility_off, size: 22, color: UIConfig.loginPagePrefixIconColor(context)),
-              onTap: () {
-                state.obscureText = !state.obscureText;
-                logic.update();
-              },
+      builder: (_) => _IOS27InputRow(
+        icon: CupertinoIcons.lock_fill,
+        trailing: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              state.obscureText = !state.obscureText;
+              logic.update();
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(
+                state.obscureText ? CupertinoIcons.eye_slash : CupertinoIcons.eye,
+                size: 19,
+                color: IOS27Palette.secondaryLabel(context),
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildLoginButton(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 44,
-      child: ElevatedButton(
-        onPressed: logic.handleLogin,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: UIConfig.loginPageFormIconColor(context),
-          foregroundColor: UIConfig.loginPageBackgroundColor(context),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
-        ),
-        child: GetBuilder<LoginPageLogic>(
-          id: LoginPageLogic.loadingStateId,
-          builder: (_) => LoadingStateIndicator(
-            useCupertinoIndicator: true,
-            loadingState: state.loginState,
-            indicatorRadius: 10,
-            indicatorColor: UIConfig.loginPageIndicatorColor(context),
-            idleWidgetBuilder: () => Text('login'.tr, style: TextStyle(color: UIConfig.loginPageBackgroundColor(context), fontSize: 16)),
-            successWidgetBuilder: () => const Icon(Icons.check),
-            errorWidgetSameWithIdle: true,
+        child: TextFormField(
+          initialValue: state.password,
+          focusNode: state.passwordFocusNode,
+          obscureText: state.obscureText,
+          textInputAction: TextInputAction.done,
+          onChanged: (password) => state.password = password,
+          onFieldSubmitted: (_) => logic.handleLogin(),
+          style: TextStyle(fontSize: 15.5, color: IOS27Palette.label(context)),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            hintText: 'password'.tr,
+            hintStyle: TextStyle(fontSize: 15, color: IOS27Palette.tertiaryLabel(context)),
           ),
         ),
       ),
@@ -168,52 +289,92 @@ class _CookieTabBody extends StatelessWidget {
   final LoginPageLogic logic;
   final LoginPageState state;
 
-  const _CookieTabBody({required this.logic, required this.state, Key? key}) : super(key: key);
+  const _CookieTabBody({required this.logic, required this.state});
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 24),
-        child: Container(
-          width: 320,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: UIConfig.loginPageForegroundColor(context), width: 2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GetBuilder<LoginPageLogic>(
+          id: LoginPageLogic.cookieFormId,
+          builder: (_) => IOS27GroupedSection(
+            margin: EdgeInsets.zero,
+            dividerIndent: 48,
+            children: [
+              _buildIpbMemberIdField(context),
+              _buildIpbPassHashField(context),
+              _buildIgneousRow(context),
+            ],
           ),
+        ),
+        const SizedBox(height: 16),
+        _buildVerificationOptions(context),
+        const SizedBox(height: 20),
+        _PrimaryPillButton(
+          onPressed: logic.handleLogin,
           child: GetBuilder<LoginPageLogic>(
-            id: LoginPageLogic.cookieFormId,
-            builder: (_) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildIpbMemberIdField(context),
-                _buildIpbPassHashField(context).marginOnly(top: 8),
-                _buildIgneousRow(context).marginOnly(top: 8),
-                _buildVerificationRadios(context).marginOnly(top: 12),
-                _buildLoginButton(context).marginOnly(top: 12),
-              ],
+            id: LoginPageLogic.loadingStateId,
+            builder: (_) => LoadingStateIndicator(
+              useCupertinoIndicator: true,
+              loadingState: state.loginState,
+              indicatorRadius: 10,
+              indicatorColor: Colors.white,
+              idleWidgetBuilder: () => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(CupertinoIcons.checkmark_shield_fill, size: 19, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    'verifyAndLogin'.tr,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
+              ),
+              successWidgetBuilder: () => const Icon(CupertinoIcons.checkmark, color: Colors.white, size: 20),
+              errorWidgetSameWithIdle: true,
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  TextEditingController _controllerWithEndSelection(String? value) {
+    final String text = value ?? '';
+    return TextEditingController.fromValue(
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
       ),
     );
   }
 
   Widget _buildIpbMemberIdField(BuildContext context) {
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(40)),
+    return _IOS27InputRow(
+      icon: CupertinoIcons.number,
+      trailing: Text(
+        '*',
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: IOS27Palette.appleRed(context)),
+      ),
       child: TextFormField(
         key: const Key('ipbMemberId'),
-        onEditingComplete: state.passwordFocusNode.requestFocus,
-        controller: TextEditingController(text: state.ipbMemberId ?? ''),
+        textInputAction: TextInputAction.next,
+        onEditingComplete: state.ipbPassHashFocusNode.requestFocus,
+        controller: _controllerWithEndSelection(state.ipbMemberId),
+        style: TextStyle(fontSize: 15, color: IOS27Palette.label(context)),
         decoration: InputDecoration(
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
           hintText: 'ipb_member_id',
-          hintStyle: TextStyle(color: UIConfig.loginPageTextHintColor(context), fontSize: UIConfig.loginPageTextHintSize, height: 1),
-          prefixIcon: Icon(Icons.cookie, size: 18, color: UIConfig.loginPagePrefixIconColor(context)),
-          suffixIcon: const SizedBox(height: 8, width: 8, child: Center(child: Text('*'))),
+          hintStyle: TextStyle(fontSize: 14.5, color: IOS27Palette.tertiaryLabel(context)),
         ),
         onChanged: (ipbMemberId) => state.ipbMemberId = ipbMemberId,
       ),
@@ -221,127 +382,138 @@ class _CookieTabBody extends StatelessWidget {
   }
 
   Widget _buildIpbPassHashField(BuildContext context) {
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(40)),
+    return _IOS27InputRow(
+      icon: CupertinoIcons.lock_shield,
+      trailing: Text(
+        '*',
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: IOS27Palette.appleRed(context)),
+      ),
       child: TextFormField(
         key: const Key('ipbPassHash'),
         focusNode: state.ipbPassHashFocusNode,
-        controller: TextEditingController(text: state.ipbPassHash ?? ''),
+        textInputAction: TextInputAction.next,
+        controller: _controllerWithEndSelection(state.ipbPassHash),
+        style: TextStyle(fontSize: 15, color: IOS27Palette.label(context)),
         decoration: InputDecoration(
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
           hintText: 'ipb_pass_hash',
-          hintStyle: TextStyle(color: UIConfig.loginPageTextHintColor(context), fontSize: UIConfig.loginPageTextHintSize, height: 1),
-          prefixIcon: Icon(Icons.cookie, size: 18, color: UIConfig.loginPagePrefixIconColor(context)),
-          suffixIcon: const SizedBox(height: 8, width: 8, child: Center(child: Text('*'))),
+          hintStyle: TextStyle(fontSize: 14.5, color: IOS27Palette.tertiaryLabel(context)),
         ),
         onEditingComplete: state.igneousFocusNode.requestFocus,
-        onFieldSubmitted: (v) => logic.handleLogin(),
+        onFieldSubmitted: (_) => logic.handleLogin(),
         onChanged: (ipbPassHash) => state.ipbPassHash = ipbPassHash,
       ),
     );
   }
 
   Widget _buildIgneousRow(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
+    final Color accent = Theme.of(context).colorScheme.primary;
+    final bool isDark = IOS27Palette.isDark(context);
+
+    return _IOS27InputRow(
+      icon: CupertinoIcons.sparkles,
+      trailing: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            logic.pasteCookie();
+          },
           child: Container(
-            height: 48,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(40)),
-            child: TextFormField(
-              key: const Key('igneous'),
-              focusNode: state.igneousFocusNode,
-              controller: TextEditingController(text: state.igneous ?? ''),
-              decoration: InputDecoration(
-                hintText: 'igneousHint'.tr,
-                hintStyle: TextStyle(color: UIConfig.loginPageTextHintColor(context), fontSize: UIConfig.loginPageTextHintSize, height: 1),
-                prefixIcon: Icon(Icons.cookie, size: 18, color: UIConfig.loginPagePrefixIconColor(context)),
-              ),
-              onChanged: (igneous) => state.igneous = igneous,
-              onFieldSubmitted: (v) => logic.handleLogin(),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.22 : 0.12),
+              borderRadius: BorderRadius.circular(IOS27Palette.pillRadius),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(CupertinoIcons.doc_on_clipboard, size: 14, color: accent),
+                const SizedBox(width: 4),
+                Text(
+                  'parse'.tr,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        IconTextButton(
-          icon: Icon(Icons.paste, size: 22, color: UIConfig.loginPagePrefixIconColor(context)),
-          text: Text('parse'.tr, style: const TextStyle(fontSize: UIConfig.loginPageParseCookieTextSize)),
-          onPressed: logic.pasteCookie,
+      ),
+      child: TextFormField(
+        key: const Key('igneous'),
+        focusNode: state.igneousFocusNode,
+        textInputAction: TextInputAction.done,
+        controller: _controllerWithEndSelection(state.igneous),
+        style: TextStyle(fontSize: 15, color: IOS27Palette.label(context)),
+        decoration: InputDecoration(
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          hintText: 'igneousHint'.tr,
+          hintStyle: TextStyle(fontSize: 14.5, color: IOS27Palette.tertiaryLabel(context)),
         ),
-      ],
+        onChanged: (igneous) => state.igneous = igneous,
+        onFieldSubmitted: (_) => logic.handleLogin(),
+      ),
     );
   }
 
-  Widget _buildVerificationRadios(BuildContext context) {
+  Widget _buildVerificationOptions(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
+
     return GetBuilder<LoginPageLogic>(
       id: LoginPageLogic.cookieVerificationTypeId,
-      builder: (_) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (_) => IOS27GroupedSection(
+        margin: EdgeInsets.zero,
+        dividerIndent: 16,
         children: [
-          RadioListTile<CookieVerificationType>(
-            value: CookieVerificationType.normal,
-            groupValue: state.cookieVerificationType,
-            onChanged: (value) {
-              state.cookieVerificationType = value ?? CookieVerificationType.normal;
-              logic.updateSafely([LoginPageLogic.cookieVerificationTypeId]);
-            },
-            title: Text('onlineVerification'.tr, style: const TextStyle(fontSize: 13)),
-            dense: true,
-            visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-            contentPadding: EdgeInsets.zero,
+          _buildVerificationRow(
+            context: context,
+            type: CookieVerificationType.normal,
+            title: 'onlineVerification'.tr,
+            accent: accent,
           ),
-          RadioListTile<CookieVerificationType>(
-            value: CookieVerificationType.webview,
-            groupValue: state.cookieVerificationType,
-            onChanged: (value) {
-              state.cookieVerificationType = value ?? CookieVerificationType.webview;
-              logic.updateSafely([LoginPageLogic.cookieVerificationTypeId]);
-            },
-            title: Text('${'onlineVerification'.tr}（WebView${'assist'.tr}）', style: const TextStyle(fontSize: 13)),
-            dense: true,
-            visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-            contentPadding: EdgeInsets.zero,
+          _buildVerificationRow(
+            context: context,
+            type: CookieVerificationType.webview,
+            title: '${'onlineVerification'.tr}（WebView${'assist'.tr}）',
+            accent: accent,
           ),
-          RadioListTile<CookieVerificationType>(
-            value: CookieVerificationType.skip,
-            groupValue: state.cookieVerificationType,
-            onChanged: (value) {
-              state.cookieVerificationType = value ?? CookieVerificationType.skip;
-              logic.updateSafely([LoginPageLogic.cookieVerificationTypeId]);
-            },
-            title: Text('skipVerification'.tr, style: const TextStyle(fontSize: 13)),
-            dense: true,
-            visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-            contentPadding: EdgeInsets.zero,
+          _buildVerificationRow(
+            context: context,
+            type: CookieVerificationType.skip,
+            title: 'skipVerification'.tr,
+            accent: accent,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildLoginButton(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 44,
-      child: ElevatedButton(
-        onPressed: logic.handleLogin,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: UIConfig.loginPageFormIconColor(context),
-          foregroundColor: UIConfig.loginPageBackgroundColor(context),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
-        ),
-        child: GetBuilder<LoginPageLogic>(
-          id: LoginPageLogic.loadingStateId,
-          builder: (_) => LoadingStateIndicator(
-            useCupertinoIndicator: true,
-            loadingState: state.loginState,
-            indicatorRadius: 10,
-            indicatorColor: UIConfig.loginPageIndicatorColor(context),
-            idleWidgetBuilder: () => Text('verifyAndLogin'.tr, style: TextStyle(color: UIConfig.loginPageBackgroundColor(context), fontSize: 16)),
-            successWidgetBuilder: () => const Icon(Icons.check),
-            errorWidgetSameWithIdle: true,
-          ),
-        ),
-      ),
+  Widget _buildVerificationRow({
+    required BuildContext context,
+    required CookieVerificationType type,
+    required String title,
+    required Color accent,
+  }) {
+    final bool isSelected = state.cookieVerificationType == type;
+    return IOS27NavigationTile(
+      title: title,
+      showChevron: false,
+      trailing: isSelected
+          ? Icon(CupertinoIcons.checkmark, size: 18, color: accent)
+          : const SizedBox(width: 18),
+      onTap: () {
+        state.cookieVerificationType = type;
+        logic.updateSafely([LoginPageLogic.cookieVerificationTypeId]);
+      },
     );
   }
 }
@@ -350,46 +522,153 @@ class _WebTabBody extends StatelessWidget {
   final LoginPageLogic logic;
   final LoginPageState state;
 
-  const _WebTabBody({required this.logic, required this.state, Key? key}) : super(key: key);
+  const _WebTabBody({required this.logic, required this.state});
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 24),
-        child: Container(
-          width: 320,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: UIConfig.loginPageForegroundColor(context), width: 2),
-          ),
-          child: Column(
+    final Color accent = Theme.of(context).colorScheme.primary;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IOS27GroupedSection(
+          margin: EdgeInsets.zero,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IOS27IconBadge(
+                    icon: CupertinoIcons.globe,
+                    color: accent,
+                    size: 48,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'webTabHint'.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.5,
+                      color: IOS27Palette.secondaryLabel(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        _PrimaryPillButton(
+          onPressed: logic.handleWebLogin,
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.public, size: 48, color: UIConfig.loginPagePrefixIconColor(context)),
-              const SizedBox(height: 20),
+              const Icon(CupertinoIcons.compass_fill, size: 19, color: Colors.white),
+              const SizedBox(width: 8),
               Text(
-                'webTabHint'.tr,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: UIConfig.loginPageFormHintColor(context), fontSize: 13),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: ElevatedButton(
-                  onPressed: logic.handleWebLogin,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: UIConfig.loginPageFormIconColor(context),
-                    foregroundColor: UIConfig.loginPageBackgroundColor(context),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
-                  ),
-                  child: Text('launchWebLogin'.tr, style: TextStyle(color: UIConfig.loginPageBackgroundColor(context), fontSize: 16)),
+                'launchWebLogin'.tr,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
                 ),
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _IOS27InputRow extends StatelessWidget {
+  final IconData icon;
+  final Widget child;
+  final Widget? trailing;
+
+  const _IOS27InputRow({
+    required this.icon,
+    required this.child,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 24,
+            child: Icon(icon, size: 19, color: IOS27Palette.secondaryLabel(context)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: child),
+          if (trailing != null) ...[
+            const SizedBox(width: 8),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PrimaryPillButton extends StatefulWidget {
+  final VoidCallback onPressed;
+  final Widget child;
+
+  const _PrimaryPillButton({
+    required this.onPressed,
+    required this.child,
+  });
+
+  @override
+  State<_PrimaryPillButton> createState() => _PrimaryPillButtonState();
+}
+
+class _PrimaryPillButtonState extends State<_PrimaryPillButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
+    final bool isDark = IOS27Palette.isDark(context);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) {
+          setState(() => _pressed = false);
+          HapticFeedback.selectionClick();
+          widget.onPressed();
+        },
+        onTapCancel: () => setState(() => _pressed = false),
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutCubic,
+          child: Container(
+            height: 50,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(IOS27Palette.pillRadius),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: isDark ? 0.34 : 0.28),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: widget.child,
           ),
         ),
       ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:animate_do/animate_do.dart';
 import 'package:blur/blur.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:get/get.dart';
@@ -11,6 +12,7 @@ import 'package:jhentai/src/model/gallery.dart';
 import 'package:jhentai/src/model/gallery_tag.dart';
 import 'package:jhentai/src/setting/preference_setting.dart';
 import 'package:jhentai/src/setting/style_setting.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
 import 'package:waterfall_flow/waterfall_flow.dart';
 
 import '../consts/locale_consts.dart';
@@ -61,20 +63,28 @@ class EHGalleryListCard extends StatelessWidget {
   }
 
   Widget buildRoundGalleryCard(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
     return Container(
       decoration: BoxDecoration(
-        color: UIConfig.backGroundColor(context),
-        boxShadow: [
-          BoxShadow(
-            color: UIConfig.galleryCardShadowColor(context),
-            blurRadius: 3,
-            offset: const Offset(2, 2),
-          )
-        ],
-        borderRadius: BorderRadius.circular(15),
+        color: IOS27Palette.cardSurface(context),
+        borderRadius: BorderRadius.circular(IOS27Palette.cardRadius),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.045),
+          width: 0.5,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: UIConfig.galleryCardShadowColor(context),
+                  blurRadius: 14,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(IOS27Palette.cardRadius),
         child: buildFlatGalleryCard(context),
       ),
     );
@@ -84,7 +94,7 @@ class EHGalleryListCard extends StatelessWidget {
     List<Widget> children = [
       buildGalleryCardCover(context),
       Expanded(
-        child: buildGalleryCardInfo(context).paddingOnly(left: 6, right: 10, top: 6, bottom: 5),
+        child: buildGalleryCardInfo(context).paddingOnly(left: 10, right: 12, top: 8, bottom: 7),
       ),
     ];
 
@@ -93,7 +103,9 @@ class EHGalleryListCard extends StatelessWidget {
     }
 
     Widget child = ColoredBox(
-      color: UIConfig.backGroundColor(context),
+      color: listMode == ListMode.flat || listMode == ListMode.flatWithoutTags
+          ? UIConfig.backGroundColor(context)
+          : IOS27Palette.cardSurface(context),
       child: Row(children: children),
     );
 
@@ -106,7 +118,7 @@ class EHGalleryListCard extends StatelessWidget {
         overlay: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.cancel_outlined, size: UIConfig.galleryCardFilteredIconSize, color: UIConfig.onBackGroundColor(context)),
+            Icon(CupertinoIcons.eye_slash, size: UIConfig.galleryCardFilteredIconSize, color: UIConfig.onBackGroundColor(context)),
             Text('filtered'.tr, style: TextStyle(color: UIConfig.onBackGroundColor(context))),
           ],
         ),
@@ -117,13 +129,19 @@ class EHGalleryListCard extends StatelessWidget {
   }
 
   Widget buildGalleryCardCover(BuildContext context) {
-    return EHImage(
-      galleryImage: gallery.cover,
-      containerColor: UIConfig.galleryCardBackGroundColor(context),
-      containerHeight: withTags ? UIConfig.galleryCardHeight : UIConfig.galleryCardHeightWithoutTags,
-      containerWidth: withTags ? UIConfig.galleryCardCoverWidth : UIConfig.galleryCardCoverWidthWithoutTags,
-      heroTag: gallery.blockedByLocalRules ? null : gallery.cover,
-      fit: BoxFit.fitWidth,
+    final double cardHeight = withTags ? UIConfig.galleryCardHeight : UIConfig.galleryCardHeightWithoutTags;
+    final double coverWidth = withTags ? UIConfig.galleryCardCoverWidth : UIConfig.galleryCardCoverWidthWithoutTags;
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: EHImage(
+        galleryImage: gallery.cover,
+        containerColor: IOS27Palette.fill(context).withValues(alpha: 0.45),
+        containerHeight: cardHeight - 12,
+        containerWidth: coverWidth - 12,
+        borderRadius: BorderRadius.circular(IOS27Palette.innerMediaRadius),
+        heroTag: gallery.blockedByLocalRules ? null : gallery.cover,
+        fit: BoxFit.cover,
+      ),
     );
   }
 
@@ -148,7 +166,12 @@ class EHGalleryListCard extends StatelessWidget {
           gallery.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: UIConfig.galleryCardTitleSize, height: 1.2),
+          style: const TextStyle(
+            fontSize: UIConfig.galleryCardTitleSize,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.25,
+            height: 1.22,
+          ),
         ),
         if (gallery.uploader != null)
           Text(
@@ -210,7 +233,7 @@ class EHGalleryListCard extends StatelessWidget {
             if (gallery.pageCount != null) _buildPageCount(context),
           ],
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 5),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -231,7 +254,7 @@ class EHGalleryListCard extends StatelessWidget {
       itemSize: 16,
       ignoreGestures: true,
       itemBuilder: (context, _) => Icon(
-        Icons.star,
+        CupertinoIcons.star_fill,
         color: gallery.hasRated ? UIConfig.galleryRatingStarRatedColor(context) : UIConfig.galleryRatingStarColor,
       ),
       onRatingUpdate: (rating) {},
@@ -275,9 +298,10 @@ class EHGalleryListCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDownloadIcon(BuildContext context) => Icon(Icons.downloading, size: 11, color: UIConfig.galleryCardTextColor(context));
+  Widget _buildDownloadIcon(BuildContext context) =>
+      Icon(CupertinoIcons.arrow_down_circle_fill, size: 12, color: UIConfig.galleryCardTextColor(context));
 
-  Widget _buildFavoriteIcon() => Icon(Icons.favorite, size: 11, color: UIConfig.favoriteTagColor[gallery.favoriteTagIndex!]);
+  Widget _buildFavoriteIcon() => Icon(CupertinoIcons.heart_fill, size: 11, color: UIConfig.favoriteTagColor[gallery.favoriteTagIndex!]);
 
   Text _buildPageCount(BuildContext context) =>
       Text(gallery.pageCount.toString() + 'P', style: TextStyle(fontSize: UIConfig.galleryCardTextSize, color: UIConfig.galleryCardTextColor(context)));

@@ -3,16 +3,18 @@ import 'dart:io' as io;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:jhentai/src/config/ui_config.dart';
 import 'package:jhentai/src/extension/string_extension.dart';
-import 'package:jhentai/src/extension/widget_extension.dart';
 import 'package:jhentai/src/service/local_gallery_service.dart';
 import 'package:jhentai/src/setting/download_setting.dart';
 import 'package:jhentai/src/setting/user_setting.dart';
 import 'package:jhentai/src/utils/file_util.dart';
 import 'package:jhentai/src/utils/toast_util.dart';
 import 'package:jhentai/src/widget/eh_wheel_speed_controller.dart';
+import 'package:jhentai/src/widget/ios27/ios27_components.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 import 'package:path/path.dart';
 
@@ -45,82 +47,130 @@ class _SettingDownloadPageState extends State<SettingDownloadPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: Text('downloadSetting'.tr)),
-      body: Obx(
-        () => EHWheelSpeedController(
-          controller: scrollController,
-          child: ListView(
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(title: Text('downloadSetting'.tr)),
+      body: Builder(
+        builder: (context) => Obx(
+          () => EHWheelSpeedController(
             controller: scrollController,
-            padding: const EdgeInsets.only(top: 16),
-            children: [
-              _buildDownloadPath(),
-              if (!GetPlatform.isIOS) _buildResetDownloadPath(),
-              _buildExtraGalleryScanPath(),
-              if (GetPlatform.isDesktop) _buildSingleImageSavePath(),
-              _buildDownloadOriginalImage(),
-              _buildDefaultGalleryGroup(context),
-              _buildPrioritizeRecentGalleryGroups(),
-              _buildDefaultArchiveGroup(context),
-              _buildArchiveBotSettings(),
-              _buildDownloadConcurrency(),
-              _buildSpeedLimit(context),
-              _buildDownloadAllGalleriesOfSamePriority(),
-              _buildUseJH2UpdateGallery(),
-              _buildArchiveDownloadIsolateCount(),
-              _buildManageArchiveDownloadConcurrency(),
-              _buildDeleteArchiveFileAfterDownload(),
-              _buildRestore(),
-              _buildRestoreTasksAutomatically(),
-            ],
-          ).withListTileTheme(context),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: ListView(
+                  controller: scrollController,
+                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.paddingOf(context).top + 10,
+                    bottom: MediaQuery.paddingOf(context).bottom + 48,
+                  ),
+                  children: [
+                    // Group 1: Storage Paths
+                    IOS27GroupedSection(
+                      children: [
+                        _buildDownloadPath(),
+                        if (!GetPlatform.isIOS) _buildResetDownloadPath(),
+                        _buildExtraGalleryScanPath(),
+                        if (GetPlatform.isDesktop) _buildSingleImageSavePath(),
+                      ],
+                    ),
+
+                    // Group 2: Defaults & Groups
+                    IOS27GroupedSection(
+                      children: [
+                        _buildDownloadOriginalImage(),
+                        _buildDefaultGalleryGroup(context),
+                        _buildPrioritizeRecentGalleryGroups(),
+                        _buildDefaultArchiveGroup(context),
+                      ],
+                    ),
+
+                    // Group 3: Gallery Download Concurrency & Speed
+                    IOS27GroupedSection(
+                      children: [
+                        _buildDownloadConcurrency(),
+                        _buildSpeedLimit(context),
+                        _buildDownloadAllGalleriesOfSamePriority(),
+                        _buildUseJH2UpdateGallery(),
+                      ],
+                    ),
+
+                    // Group 4: Archive Download & Bot
+                    IOS27GroupedSection(
+                      children: [
+                        _buildArchiveBotSettings(),
+                        _buildArchiveDownloadIsolateCount(),
+                        _buildManageArchiveDownloadConcurrency(),
+                        _buildDeleteArchiveFileAfterDownload(),
+                      ],
+                    ),
+
+                    // Group 5: Task Recovery
+                    IOS27GroupedSection(
+                      children: [
+                        _buildRestore(),
+                        _buildRestoreTasksAutomatically(),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildDownloadPath() {
-    return ListTile(
-      title: Text('downloadPath'.tr),
-      subtitle: Text(downloadSetting.downloadPath.value.breakWord),
-      trailing: changeDownloadPathState == LoadingState.loading ? const CupertinoActivityIndicator() : null,
-      onTap: () {
-        if (!GetPlatform.isIOS) {
-          toast('changeDownloadPathHint'.tr, isShort: false);
-        }
-      },
+    return GestureDetector(
       onLongPress: _handleChangeDownloadPath,
+      child: IOS27NavigationTile(
+        title: 'downloadPath'.tr,
+        subtitle: downloadSetting.downloadPath.value.breakWord,
+        showChevron: false,
+        trailing: changeDownloadPathState == LoadingState.loading ? const CupertinoActivityIndicator() : null,
+        onTap: () {
+          if (!GetPlatform.isIOS) {
+            toast('changeDownloadPathHint'.tr, isShort: false);
+          }
+        },
+      ),
     );
   }
 
   Widget _buildResetDownloadPath() {
-    return ListTile(
-      title: Text('resetDownloadPath'.tr),
-      subtitle: Text('longPress2Reset'.tr),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onLongPress: _handleResetDownloadPath,
+      child: IOS27NavigationTile(
+        title: 'resetDownloadPath'.tr,
+        subtitle: 'longPress2Reset'.tr,
+        showChevron: false,
+      ),
     );
   }
 
   Widget _buildExtraGalleryScanPath() {
-    return ListTile(
-      title: Text('extraGalleryScanPath'.tr),
-      subtitle: Text('extraGalleryScanPathHint'.tr),
-      trailing: const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'extraGalleryScanPath'.tr,
+      subtitle: 'extraGalleryScanPathHint'.tr,
       onTap: () => toRoute(Routes.extraGalleryScanPath),
     );
   }
 
   Widget _buildSingleImageSavePath() {
-    return ListTile(
-      title: Text('singleImageSavePath'.tr),
-      subtitle: Text(downloadSetting.singleImageSavePath.value.breakWord),
-      trailing: GetPlatform.isMacOS ? null : const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'singleImageSavePath'.tr,
+      subtitle: downloadSetting.singleImageSavePath.value.breakWord,
+      showChevron: !GetPlatform.isMacOS,
       onTap: GetPlatform.isMacOS ? null : _handleChangeSingleImageSavePath,
     );
   }
 
   Widget _buildDownloadOriginalImage() {
-    return SwitchListTile(
-      title: Text('downloadOriginalImageByDefault'.tr),
+    return IOS27SwitchTile(
+      title: 'downloadOriginalImageByDefault'.tr,
       value: downloadSetting.downloadOriginalImageByDefault.value,
       onChanged: (value) {
         if (!userSetting.hasLoggedIn()) {
@@ -133,35 +183,41 @@ class _SettingDownloadPageState extends State<SettingDownloadPage> {
   }
 
   Widget _buildDefaultGalleryGroup(BuildContext context) {
-    return ListTile(
-      title: Text('defaultGalleryGroup'.tr),
-      subtitle: Text('longPress2Reset'.tr),
-      trailing: Text(downloadSetting.defaultGalleryGroup.value ?? '', style: UIConfig.settingPageListTileTrailingTextStyle(context)),
-      onTap: () async {
-        ({String group, bool downloadOriginalImage})? result = await showDialog(
-          context: context,
-          builder: (_) => EHDownloadDialog(
-            title: 'chooseGroup'.tr,
-            currentGroup: downloadSetting.defaultGalleryGroup.value,
-            candidates: galleryDownloadService.allGroups,
-          ),
-        );
-
-        if (result != null) {
-          downloadSetting.saveDefaultGalleryGroup(result.group);
-        }
-      },
+    return GestureDetector(
       onLongPress: () {
         downloadSetting.saveDefaultGalleryGroup(null);
       },
-    ).marginOnly(right: 12);
+      child: IOS27NavigationTile(
+        title: 'defaultGalleryGroup'.tr,
+        subtitle: 'longPress2Reset'.tr,
+        trailingText: downloadSetting.defaultGalleryGroup.value,
+        onTap: () async {
+          ({String group, bool downloadOriginalImage})? result = await showDialog(
+            context: context,
+            builder: (_) => EHDownloadDialog(
+              title: 'chooseGroup'.tr,
+              currentGroup: downloadSetting.defaultGalleryGroup.value,
+              candidates: galleryDownloadService.allGroups,
+            ),
+          );
+
+          if (result != null) {
+            downloadSetting.saveDefaultGalleryGroup(result.group);
+          }
+        },
+      ),
+    );
   }
 
   Widget _buildDefaultArchiveGroup(BuildContext context) {
-    return ListTile(
-        title: Text('defaultArchiveGroup'.tr),
-        subtitle: Text('longPress2Reset'.tr),
-        trailing: Text(downloadSetting.defaultArchiveGroup.value ?? '', style: UIConfig.settingPageListTileTrailingTextStyle(context)),
+    return GestureDetector(
+      onLongPress: () {
+        downloadSetting.saveDefaultArchiveGroup(null);
+      },
+      child: IOS27NavigationTile(
+        title: 'defaultArchiveGroup'.tr,
+        subtitle: 'longPress2Reset'.tr,
+        trailingText: downloadSetting.defaultArchiveGroup.value,
         onTap: () async {
           ({String group, bool downloadOriginalImage})? result = await showDialog(
             context: context,
@@ -176,157 +232,273 @@ class _SettingDownloadPageState extends State<SettingDownloadPage> {
             downloadSetting.saveDefaultArchiveGroup(result.group);
           }
         },
-        onLongPress: () {
-          downloadSetting.saveDefaultArchiveGroup(null);
-        }).marginOnly(right: 12);
+      ),
+    );
   }
 
   Widget _buildPrioritizeRecentGalleryGroups() {
-    return SwitchListTile(
-      title: Text('prioritizeRecentGalleryGroups'.tr),
+    return IOS27SwitchTile(
+      title: 'prioritizeRecentGalleryGroups'.tr,
       value: downloadSetting.prioritizeRecentGalleryGroups.value,
       onChanged: downloadSetting.savePrioritizeRecentGalleryGroups,
     );
   }
 
   Widget _buildDownloadConcurrency() {
-    return ListTile(
-      title: Text('downloadTaskConcurrency'.tr),
-      trailing: DropdownButton<int>(
-        value: downloadSetting.downloadTaskConcurrency.value,
-        elevation: 4,
-        onChanged: (int? newValue) => downloadSetting.saveDownloadTaskConcurrency(newValue!),
-        items: const [
-          DropdownMenuItem(child: Text('2'), value: 2),
-          DropdownMenuItem(child: Text('4'), value: 4),
-          DropdownMenuItem(child: Text('6'), value: 6),
-          DropdownMenuItem(child: Text('8'), value: 8),
-          DropdownMenuItem(child: Text('10'), value: 10),
-        ],
-      ),
+    return IOS27PickerTile<int>(
+      title: 'downloadTaskConcurrency'.tr,
+      value: downloadSetting.downloadTaskConcurrency.value,
+      onChanged: downloadSetting.saveDownloadTaskConcurrency,
+      options: const [
+        IOS27PickerOption(value: 2, label: '2'),
+        IOS27PickerOption(value: 4, label: '4'),
+        IOS27PickerOption(value: 6, label: '6'),
+        IOS27PickerOption(value: 8, label: '8'),
+        IOS27PickerOption(value: 10, label: '10'),
+      ],
     );
   }
 
   Widget _buildArchiveBotSettings() {
-    return ListTile(
-      title: Text('archiveBotSettings'.tr),
-      subtitle: Text('archiveBotSettingsHint'.tr),
-      trailing: const Icon(Icons.keyboard_arrow_right),
+    return IOS27NavigationTile(
+      title: 'archiveBotSettings'.tr,
+      subtitle: 'archiveBotSettingsHint'.tr,
       onTap: () => toRoute(Routes.archiveBotSettings),
     );
   }
 
+  Widget _buildInlinePickerPill<T>(
+    BuildContext context, {
+    required T value,
+    required List<IOS27PickerOption<T>> options,
+    required ValueChanged<T> onChanged,
+  }) {
+    final Color accent = Theme.of(context).colorScheme.primary;
+    String currentLabel = '';
+    for (final IOS27PickerOption<T> option in options) {
+      if (option.value == value) {
+        currentLabel = option.label;
+        break;
+      }
+    }
+
+    return PopupMenuButton<int>(
+      tooltip: '',
+      elevation: 14,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: IOS27Palette.separator(context).withValues(alpha: 0.35),
+          width: 0.5,
+        ),
+      ),
+      color: IOS27Palette.elevatedSurface(context).withValues(alpha: 0.96),
+      onSelected: (int index) {
+        HapticFeedback.selectionClick();
+        onChanged(options[index].value);
+      },
+      itemBuilder: (context) => [
+        for (int i = 0; i < options.length; i++)
+          PopupMenuItem<int>(
+            value: i,
+            height: 40,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: options[i].value == value ? Icon(CupertinoIcons.checkmark, size: 15, color: accent) : null,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  options[i].label,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: options[i].value == value ? FontWeight.w600 : FontWeight.w400,
+                    color: IOS27Palette.label(context),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: IOS27Palette.fill(context).withValues(alpha: 0.65),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              currentLabel,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: IOS27Palette.label(context),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(width: 3),
+            Icon(
+              CupertinoIcons.chevron_up_chevron_down,
+              size: 12,
+              color: IOS27Palette.tertiaryLabel(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSpeedLimit(BuildContext context) {
-    return ListTile(
-      title: Text('speedLimit'.tr),
-      subtitle: Text('speedLimitHint'.tr),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          DropdownButton<int>(
-            value: downloadSetting.maximum.value,
-            elevation: 4,
-            alignment: AlignmentDirectional.bottomEnd,
-            onChanged: (int? newValue) {
-              downloadSetting.saveMaximum(newValue!);
-            },
-            items: const [
-              DropdownMenuItem(child: Text('1'), value: 1),
-              DropdownMenuItem(child: Text('2'), value: 2),
-              DropdownMenuItem(child: Text('3'), value: 3),
-              DropdownMenuItem(child: Text('5'), value: 5),
-              DropdownMenuItem(child: Text('10'), value: 10),
-              DropdownMenuItem(child: Text('99'), value: 99),
-            ],
-          ),
-          Text('${'images'.tr} ${'per'.tr}', style: UIConfig.settingPageListTileTrailingTextStyle(context)).marginSymmetric(horizontal: 8),
-          DropdownButton<Duration>(
-            value: downloadSetting.period.value,
-            elevation: 4,
-            alignment: AlignmentDirectional.bottomEnd,
-            onChanged: (Duration? newValue) => downloadSetting.savePeriod(newValue!),
-            items: const [
-              DropdownMenuItem(child: Text('1s'), value: Duration(seconds: 1)),
-              DropdownMenuItem(child: Text('2s'), value: Duration(seconds: 2)),
-              DropdownMenuItem(child: Text('3s'), value: Duration(seconds: 3)),
-            ],
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 34),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'speedLimit'.tr,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w400,
+                      color: IOS27Palette.label(context),
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'speedLimitHint'.tr,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.3,
+                      color: IOS27Palette.secondaryLabel(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              flex: 0,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _buildInlinePickerPill<int>(
+                    context,
+                    value: downloadSetting.maximum.value,
+                    onChanged: downloadSetting.saveMaximum,
+                    options: const [
+                      IOS27PickerOption(value: 1, label: '1'),
+                      IOS27PickerOption(value: 2, label: '2'),
+                      IOS27PickerOption(value: 3, label: '3'),
+                      IOS27PickerOption(value: 5, label: '5'),
+                      IOS27PickerOption(value: 10, label: '10'),
+                      IOS27PickerOption(value: 99, label: '99'),
+                    ],
+                  ),
+                  Text(
+                    '${'images'.tr} ${'per'.tr}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: IOS27Palette.secondaryLabel(context),
+                    ),
+                  ),
+                  _buildInlinePickerPill<Duration>(
+                    context,
+                    value: downloadSetting.period.value,
+                    onChanged: downloadSetting.savePeriod,
+                    options: const [
+                      IOS27PickerOption(value: Duration(seconds: 1), label: '1s'),
+                      IOS27PickerOption(value: Duration(seconds: 2), label: '2s'),
+                      IOS27PickerOption(value: Duration(seconds: 3), label: '3s'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildDownloadAllGalleriesOfSamePriority() {
-    return SwitchListTile(
-      title: Text('downloadAllGalleriesOfSamePriority'.tr),
-      subtitle: Text('${'downloadAllGalleriesOfSamePriorityHint'.tr} | ${'needRestart'.tr}'),
+    return IOS27SwitchTile(
+      title: 'downloadAllGalleriesOfSamePriority'.tr,
+      subtitle: '${'downloadAllGalleriesOfSamePriorityHint'.tr} | ${'needRestart'.tr}',
       value: downloadSetting.downloadAllGalleriesOfSamePriority.value,
       onChanged: downloadSetting.saveDownloadAllGalleriesOfSamePriority,
     );
   }
 
   Widget _buildUseJH2UpdateGallery() {
-    return SwitchListTile(
-      title: Text('useJH2UpdateGallery'.tr),
+    return IOS27SwitchTile(
+      title: 'useJH2UpdateGallery'.tr,
       value: downloadSetting.useJH2UpdateGallery.value,
       onChanged: downloadSetting.saveUseJH2UpdateGallery,
     );
   }
 
   Widget _buildArchiveDownloadIsolateCount() {
-    return ListTile(
-      title: Text('archiveDownloadIsolateCount'.tr),
-      subtitle: Text('archiveDownloadIsolateCountHint'.tr),
-      trailing: DropdownButton<int>(
-        value: downloadSetting.archiveDownloadIsolateCount.value,
-        elevation: 4,
-        onChanged: (int? newValue) => downloadSetting.saveArchiveDownloadIsolateCount(newValue!),
-        items: const [
-          DropdownMenuItem(child: Text('1'), value: 1),
-          DropdownMenuItem(child: Text('2'), value: 2),
-          DropdownMenuItem(child: Text('3'), value: 3),
-          DropdownMenuItem(child: Text('4'), value: 4),
-          DropdownMenuItem(child: Text('5'), value: 5),
-          DropdownMenuItem(child: Text('6'), value: 6),
-          DropdownMenuItem(child: Text('7'), value: 7),
-          DropdownMenuItem(child: Text('8'), value: 8),
-          DropdownMenuItem(child: Text('9'), value: 9),
-          DropdownMenuItem(child: Text('10'), value: 10),
-        ],
-      ),
+    return IOS27PickerTile<int>(
+      title: 'archiveDownloadIsolateCount'.tr,
+      subtitle: 'archiveDownloadIsolateCountHint'.tr,
+      value: downloadSetting.archiveDownloadIsolateCount.value,
+      onChanged: downloadSetting.saveArchiveDownloadIsolateCount,
+      options: const [
+        IOS27PickerOption(value: 1, label: '1'),
+        IOS27PickerOption(value: 2, label: '2'),
+        IOS27PickerOption(value: 3, label: '3'),
+        IOS27PickerOption(value: 4, label: '4'),
+        IOS27PickerOption(value: 5, label: '5'),
+        IOS27PickerOption(value: 6, label: '6'),
+        IOS27PickerOption(value: 7, label: '7'),
+        IOS27PickerOption(value: 8, label: '8'),
+        IOS27PickerOption(value: 9, label: '9'),
+        IOS27PickerOption(value: 10, label: '10'),
+      ],
     );
   }
 
   Widget _buildManageArchiveDownloadConcurrency() {
-    return SwitchListTile(
-      title: Text('manageArchiveDownloadConcurrency'.tr),
-      subtitle: Text('manageArchiveDownloadConcurrencyHint'.tr),
+    return IOS27SwitchTile(
+      title: 'manageArchiveDownloadConcurrency'.tr,
+      subtitle: 'manageArchiveDownloadConcurrencyHint'.tr,
       value: downloadSetting.manageArchiveDownloadConcurrency.value,
       onChanged: downloadSetting.saveManageArchiveDownloadConcurrency,
     );
   }
 
   Widget _buildDeleteArchiveFileAfterDownload() {
-    return SwitchListTile(
-      title: Text('deleteArchiveFileAfterDownload'.tr),
+    return IOS27SwitchTile(
+      title: 'deleteArchiveFileAfterDownload'.tr,
       value: downloadSetting.deleteArchiveFileAfterDownload.value,
       onChanged: downloadSetting.saveDeleteArchiveFileAfterDownload,
     );
   }
 
   Widget _buildRestore() {
-    return ListTile(
-      title: Text('restoreDownloadTasks'.tr),
-      subtitle: Text('restoreDownloadTasksHint'.tr),
+    return IOS27NavigationTile(
+      title: 'restoreDownloadTasks'.tr,
+      subtitle: 'restoreDownloadTasksHint'.tr,
       onTap: _restore,
     );
   }
 
   Widget _buildRestoreTasksAutomatically() {
-    return SwitchListTile(
-      title: Text('restoreTasksAutomatically'.tr),
-      subtitle: Text('restoreTasksAutomaticallyHint'.tr),
+    return IOS27SwitchTile(
+      title: 'restoreTasksAutomatically'.tr,
+      subtitle: 'restoreTasksAutomaticallyHint'.tr,
       value: downloadSetting.restoreTasksAutomatically.value,
       onChanged: downloadSetting.saveRestoreTasksAutomatically,
     );

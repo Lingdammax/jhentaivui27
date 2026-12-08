@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_resizable_container/flutter_resizable_container.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/pages/home_page.dart';
 import 'package:jhentai/src/pages/layout/desktop/desktop_home_page.dart';
 import 'package:jhentai/src/pages/layout/desktop/desktop_layout_page_state.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../config/ui_config.dart';
 import '../../../routes/routes.dart';
@@ -23,7 +26,6 @@ class DesktopLayoutPage extends StatelessWidget {
     return Row(
       children: [
         _leftTabBar(context),
-        VerticalDivider(width: 1, color: UIConfig.layoutDividerColor(context)),
         Expanded(
           child: _buildDoubleColumn(context),
         ),
@@ -32,17 +34,21 @@ class DesktopLayoutPage extends StatelessWidget {
   }
 
   Widget _leftTabBar(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
     return Material(
-      child: Container(
-        color: UIConfig.backGroundColor(context),
-
-        /// tab bar touches the left screen edge, e.g. display cutout in landscape
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          right: false,
-          child: SizedBox(
-            width: UIConfig.desktopLeftTabBarWidth,
+      color: IOS27Palette.groupedBackground(context),
+      child: SafeArea(
+        right: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 12, 4, 12),
+          child: LiquidGlassContainer(
+            width: 56,
+            borderRadius: 28,
+            blurSigma: 24,
+            refraction: 12,
+            chromatic: 1.4,
+            tintOpacity: isDark ? 0.48 : 0.64,
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: GetBuilder<DesktopLayoutPageLogic>(
               id: logic.tabBarId,
               builder: (_) => ScrollConfiguration(
@@ -50,7 +56,7 @@ class DesktopLayoutPage extends StatelessWidget {
                 child: ListView.builder(
                   controller: state.leftTabBarScrollController,
                   itemCount: state.icons.length,
-                  itemExtent: UIConfig.desktopLeftTabBarItemHeight,
+                  itemExtent: 52,
                   itemBuilder: _tabBarIcon,
                 ),
               ),
@@ -62,51 +68,91 @@ class DesktopLayoutPage extends StatelessWidget {
   }
 
   Widget _tabBarIcon(BuildContext context, int index) {
-    return MouseRegion(
-      onEnter: (_) => logic.updateHoveringTabIndex(index),
-      onExit: (_) => logic.updateHoveringTabIndex(null),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Expanded(
-            child: Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: state.selectedTabIndex == index ? Border(left: BorderSide(width: 3, color: UIConfig.desktopLeftTabIconColor(context))) : null,
-                ),
-                child: IconButton(
-                  onPressed: () => logic.handleTapTabBarButton(index),
-                  icon: state.selectedTabIndex == index ? state.icons[index].selectedIcon : state.icons[index].unselectedIcon,
-                  color: UIConfig.desktopLeftTabIconColor(context),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            height: UIConfig.desktopLeftTabBarTextHeight,
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-                child: state.hoveringTabIndex != index
-                    ? null
-                    : Text(
-                        state.icons[index].name.name.tr,
-                        style: const TextStyle(fontSize: 12),
-                        maxLines: 2,
-                        overflow: TextOverflow.visible,
-                      ),
-              ),
-            ),
+    final bool selected = state.selectedTabIndex == index;
+    final bool hovered = state.hoveringTabIndex == index;
+    final bool isDark = IOS27Palette.isDark(context);
+    final Color accent = Theme.of(context).colorScheme.primary;
+
+    return Tooltip(
+      message: state.icons[index].name.name.tr,
+      preferBelow: false,
+      waitDuration: const Duration(milliseconds: 350),
+      decoration: BoxDecoration(
+        color: IOS27Palette.elevatedSurface(context).withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: IOS27Palette.separator(context).withValues(alpha: 0.35),
+          width: 0.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
+      ),
+      textStyle: TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+        color: IOS27Palette.label(context),
+      ),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => logic.updateHoveringTabIndex(index),
+        onExit: (_) => logic.updateHoveringTabIndex(null),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            logic.handleTapTabBarButton(index);
+          },
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: selected
+                    ? accent.withValues(alpha: isDark ? 0.90 : 0.92)
+                    : hovered
+                        ? (isDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06))
+                        : Colors.transparent,
+                border: selected
+                    ? Border.all(
+                        color: Colors.white.withValues(alpha: isDark ? 0.25 : 0.30),
+                        width: 0.6,
+                      )
+                    : null,
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: accent.withValues(alpha: isDark ? 0.35 : 0.25),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  color: selected ? Colors.white : IOS27Palette.secondaryLabel(context),
+                ),
+                child: selected ? state.icons[index].selectedIcon : state.icons[index].unselectedIcon,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildDoubleColumn(BuildContext context) {
     return Scaffold(
-      backgroundColor: UIConfig.backGroundColor(context),
+      backgroundColor: IOS27Palette.groupedBackground(context),
       body: ResizableContainer(
         direction: Axis.horizontal,
         controller: logic.resizableController,
@@ -125,8 +171,8 @@ class DesktopLayoutPage extends StatelessWidget {
           ),
         ],
         divider: ResizableDivider(
-          thickness: 1.5,
-          size: 7.5,
+          thickness: 0.75,
+          size: 6,
           color: UIConfig.layoutDividerColor(context),
         ),
       ),

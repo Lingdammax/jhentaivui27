@@ -7,7 +7,17 @@ import '../../base/base_page.dart';
 
 /// For desktop layout
 class GalleryPage extends BasePage {
-  const GalleryPage({Key? key}) : super(key: key, showFilterButton: true, showScroll2TopButton: true);
+  const GalleryPage({
+    Key? key,
+    bool showTitle = false,
+    String? name,
+  }) : super(
+          key: key,
+          showFilterButton: true,
+          showScroll2TopButton: true,
+          showTitle: showTitle,
+          name: name,
+        );
 
   @override
   GalleryPageLogic get logic => Get.put<GalleryPageLogic>(GalleryPageLogic(), permanent: true);

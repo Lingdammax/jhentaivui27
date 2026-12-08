@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/config/ui_config.dart';
 import 'package:jhentai/src/extension/dio_exception_extension.dart';
@@ -13,6 +15,7 @@ import 'package:jhentai/src/utils/route_util.dart';
 import 'package:jhentai/src/widget/eh_alert_dialog.dart';
 import 'package:jhentai/src/widget/eh_asset.dart';
 import 'package:jhentai/src/widget/eh_group_name_selector.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
 import 'package:jhentai/src/widget/loading_state_indicator.dart';
 
 import '../exception/eh_site_exception.dart';
@@ -75,12 +78,33 @@ class _EHArchiveDialogState extends State<EHArchiveDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+
     return AlertDialog(
-      title: Text('chooseArchive'.tr),
+      backgroundColor: IOS27Palette.elevatedSurface(context),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(IOS27Palette.dialogRadius),
+        side: BorderSide(
+          color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06),
+          width: 0.5,
+        ),
+      ),
+      title: Text(
+        'chooseArchive'.tr,
+        style: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.3,
+          color: IOS27Palette.label(context),
+        ),
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       content: SizedBox(
         height: UIConfig.archiveDialogBodyHeight,
         child: LoadingStateIndicator(
           loadingState: loadingState,
+          useCupertinoIndicator: true,
           errorTapCallback: _getArchiveInfo,
           successWidgetBuilder: _buildBody,
         ),
@@ -103,38 +127,46 @@ class _EHArchiveDialogState extends State<EHArchiveDialog> {
   }
 
   Widget _buildSourceSelector() {
-    return SegmentedButton<bool>(
-      showSelectedIcon: false,
-      style: const ButtonStyle(
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 24, vertical: 8)),
+    final bool isDark = IOS27Palette.isDark(context);
+    return SizedBox(
+      width: double.infinity,
+      child: CupertinoSlidingSegmentedControl<bool>(
+        groupValue: useBot,
+        backgroundColor: IOS27Palette.fill(context).withValues(alpha: isDark ? 0.72 : 0.85),
+        thumbColor: IOS27Palette.cardSurface(context),
+        children: {
+          false: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(CupertinoIcons.globe, size: UIConfig.archiveDialogDownloadIconSize, color: IOS27Palette.label(context)),
+                const SizedBox(width: 5),
+                Text('official'.tr, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: IOS27Palette.label(context))),
+              ],
+            ),
+          ),
+          true: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(CupertinoIcons.cube_box, size: UIConfig.archiveDialogDownloadIconSize, color: IOS27Palette.label(context)),
+                const SizedBox(width: 5),
+                Text('archiveBotShort'.tr, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: IOS27Palette.label(context))),
+              ],
+            ),
+          ),
+        },
+        onValueChanged: (bool? value) {
+          if (value != null) {
+            HapticFeedback.selectionClick();
+            _switchSource(value);
+          }
+        },
       ),
-      segments: [
-        ButtonSegment(
-          value: false,
-          label: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.language_outlined, size: UIConfig.archiveDialogDownloadIconSize),
-              const SizedBox(width: 4),
-              Text('official'.tr),
-            ],
-          ),
-        ),
-        ButtonSegment(
-          value: true,
-          label: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.smart_toy_outlined, size: UIConfig.archiveDialogDownloadIconSize),
-              const SizedBox(width: 4),
-              Text('archiveBotShort'.tr),
-            ],
-          ),
-        ),
-      ],
-      selected: {useBot},
-      onSelectionChanged: (Set<bool> selection) => _switchSource(selection.first),
     );
   }
 
@@ -181,7 +213,7 @@ class _EHArchiveDialogState extends State<EHArchiveDialog> {
           ),
         ],
       ),
-      errorWidgetBuilder: () => const Icon(Icons.error_outline, size: 16),
+      errorWidgetBuilder: () => Icon(CupertinoIcons.exclamationmark_circle, size: 16, color: IOS27Palette.appleRed(context)),
       errorTapCallback: _checkBalance,
     );
   }
@@ -392,22 +424,49 @@ class _ArchiveButtonSet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (cost != null)
           Text(
             cost!,
-            style: TextStyle(color: UIConfig.archiveDialogCostTextColor(context), fontSize: UIConfig.archiveDialogCostTextSize),
+            style: TextStyle(
+              color: IOS27Palette.secondaryLabel(context),
+              fontSize: UIConfig.archiveDialogCostTextSize,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
-        ElevatedButton(
-          onPressed: callback,
-          child: Text(text!, style: const TextStyle(fontSize: UIConfig.archiveDialogDownloadTextSize)),
+        const SizedBox(height: 6),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: IOS27Palette.fill(context),
+            disabledForegroundColor: IOS27Palette.tertiaryLabel(context),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          ),
+          onPressed: callback == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  callback!.call();
+                },
+          child: Text(
+            text!,
+            style: const TextStyle(fontSize: UIConfig.archiveDialogDownloadTextSize, fontWeight: FontWeight.w600),
+          ),
         ),
+        const SizedBox(height: 6),
         if (size != null)
           Text(
             size!,
-            style: TextStyle(color: UIConfig.archiveDialogCostTextColor(context), fontSize: UIConfig.archiveDialogCostTextSize),
+            style: TextStyle(
+              color: IOS27Palette.secondaryLabel(context),
+              fontSize: UIConfig.archiveDialogCostTextSize,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
       ],
     );

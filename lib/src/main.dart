@@ -54,6 +54,7 @@ import 'package:jhentai/src/setting/style_setting.dart';
 import 'package:jhentai/src/setting/super_resolution_setting.dart';
 import 'package:jhentai/src/setting/user_setting.dart';
 import 'package:jhentai/src/widget/app_manager.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import 'config/theme_config.dart';
 import 'network/archive_bot_request.dart';
@@ -112,6 +113,8 @@ void main(List<String> args) async {
   }
 
   WidgetsFlutterBinding.ensureInitialized();
+  // Pre-warm iOS 27 Liquid Glass Impeller fragment shader asynchronously
+  LiquidGlassShaderLoader.ensureInitialized();
 
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     systemNavigationBarColor: Colors.transparent,
@@ -138,6 +141,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget app = GetMaterialApp(
       title: 'JHenTai',
+      debugShowCheckedModeBanner: false,
       themeMode: styleSetting.themeMode.value,
       theme: ThemeConfig.theme(styleSetting.lightThemeColor.value, Brightness.light),
       darkTheme: ThemeConfig.theme(styleSetting.darkThemeColor.value, Brightness.dark),

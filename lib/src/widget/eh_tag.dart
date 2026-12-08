@@ -1,5 +1,5 @@
 import 'package:dotted_border/dotted_border.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:jhentai/src/config/ui_config.dart';
 import 'package:simple_animations/animation_controller_extension/animation_controller_extension.dart';
 import 'package:simple_animations/animation_mixin/animation_mixin.dart';
@@ -58,6 +58,10 @@ class _EHTagState extends State<EHTag> with AnimationMixin {
 
   @override
   Widget build(BuildContext context) {
+    final Color? nameSpaceBorderColor = widget.addNameSpaceColor && widget.tag.backgroundColor == null
+        ? UIConfig.tagNameSpaceBorderColor(context, widget.tag.tagData.key)
+        : null;
+
     Widget child = Text(
       (widget.tag.tagData.tagName ?? widget.tag.tagData.key) +
           (widget.tag.voteStatus == EHTagVoteStatus.up
@@ -67,10 +71,15 @@ class _EHTagState extends State<EHTag> with AnimationMixin {
                   : ''),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
+      strutStyle: const StrutStyle(fontSize: 12, height: 1.15, forceStrutHeight: true),
       style: TextStyle(
         fontSize: 12,
-        height: 1,
-        color: widget.tag.color ?? (widget.addNameSpaceColor ? UIConfig.tagNameSpaceTextColor : UIConfig.ehTagTextColor(context)),
+        height: 1.15,
+        fontWeight: widget.addNameSpaceColor ? FontWeight.w500 : FontWeight.w400,
+        color: widget.tag.color ??
+            (widget.addNameSpaceColor
+                ? UIConfig.tagNameSpaceForegroundColor(context, widget.tag.tagData.key)
+                : UIConfig.ehTagTextColor(context)),
       ),
     );
 
@@ -82,7 +91,7 @@ class _EHTagState extends State<EHTag> with AnimationMixin {
           duration: UIConfig.ehTagAnimationDuration,
           child: inDeleteMode
               ? Container(
-                  child: const Icon(Icons.close, size: 10),
+                  child: const Icon(CupertinoIcons.xmark, size: 10),
                   margin: const EdgeInsets.only(left: 4),
                   padding: const EdgeInsets.all(1.5),
                   decoration: BoxDecoration(
@@ -119,13 +128,14 @@ class _EHTagState extends State<EHTag> with AnimationMixin {
 
     child = Container(
       height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: widget.tag.backgroundColor ??
             (widget.addNameSpaceColor
-                ? UIConfig.zhTagNameSpaceColor[widget.tag.tagData.key] ?? UIConfig.tagNameSpaceColor[widget.tag.tagData.key] ?? UIConfig.tagNameSpaceColor['default']
+                ? UIConfig.tagNameSpaceBackGroundColor(context, widget.tag.tagData.key)
                 : UIConfig.ehTagBackGroundColor(context)),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(999),
+        border: nameSpaceBorderColor != null ? Border.all(color: nameSpaceBorderColor, width: 0.5) : null,
       ),
       child: child,
     );

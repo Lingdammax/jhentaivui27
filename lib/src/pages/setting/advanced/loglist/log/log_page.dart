@@ -1,10 +1,14 @@
 import 'dart:io';
 
 import 'package:clipboard/clipboard.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:jhentai/src/extension/widget_extension.dart';
 import 'package:jhentai/src/utils/screen_size_util.dart';
 import 'package:jhentai/src/utils/string_uril.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 import 'package:path/path.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -31,32 +35,66 @@ class _LogPageState extends State<LogPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = IOS27Palette.isDark(context);
+
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      backgroundColor: IOS27Palette.groupedBackground(context),
+      appBar: LiquidGlassAppBar(
         title: Text(basename(log.path)),
-        centerTitle: true,
-        elevation: 1,
-        titleTextStyle: Theme
-            .of(context)
-            .textTheme
-            .titleMedium
-            ?.copyWith(fontWeight: FontWeight.bold),
         actions: [
-          if (!GetPlatform.isDesktop) IconButton(onPressed: _shareLog, icon: const Icon(Icons.share)),
-          IconButton(onPressed: _copyLog, icon: const Icon(Icons.copy)),
+          if (!GetPlatform.isDesktop)
+            LiquidGlassIconButton(
+              size: 36,
+              icon: const Icon(CupertinoIcons.share, size: 18),
+              onPressed: _shareLog,
+            ),
+          LiquidGlassIconButton(
+            size: 36,
+            icon: const Icon(CupertinoIcons.doc_on_doc, size: 17),
+            onPressed: _copyLog,
+          ),
         ],
       ),
-      body: SizedBox.expand(
-        child: SelectableText(
-          logText,
-          scrollPhysics: const ClampingScrollPhysics(),
-          style: TextStyle(
-            fontSize: 9,
-            fontWeight: FontWeight.bold,
-            fontFamily: Platform.isAndroid ? 'monospace' : 'PingFang HK',
+      body: Builder(
+        builder: (context) => SingleChildScrollView(
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + 12,
+            16,
+            MediaQuery.paddingOf(context).bottom + 32,
           ),
-        ),
-      ).marginSymmetric(horizontal: 4),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: IOS27Palette.cardSurface(context),
+                  borderRadius: BorderRadius.circular(IOS27Palette.cardRadius),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.045),
+                    width: 0.5,
+                  ),
+                ),
+                child: SelectableText(
+                  logText,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                    color: IOS27Palette.label(context),
+                    fontFamily: Platform.isAndroid ? 'monospace' : 'PingFang HK',
+                    fontFamilyFallback: const ['Menlo', 'Consolas', 'monospace'],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ).enableMouseDrag(withScrollBar: true),
+      ),
     );
   }
 

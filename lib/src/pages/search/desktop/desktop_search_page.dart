@@ -1,11 +1,14 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:jhentai/src/extension/list_extension.dart';
 import 'package:jhentai/src/extension/string_extension.dart';
 import 'package:jhentai/src/extension/widget_extension.dart';
 import 'package:jhentai/src/widget/eh_wheel_speed_controller.dart';
 import 'package:jhentai/src/widget/fade_slide_widget.dart';
+import 'package:jhentai/src/widget/ios27/ios27_palette.dart';
+import 'package:jhentai/src/widget/ios27/liquid_glass.dart';
 
 import '../../../config/ui_config.dart';
 import '../../../mixin/scroll_to_top_logic_mixin.dart';
@@ -35,11 +38,12 @@ class DesktopSearchPage extends StatelessWidget with Scroll2TopPageMixin {
       init: logic,
       id: logic.pageId,
       builder: (_) => Scaffold(
-        backgroundColor: UIConfig.backGroundColor(context),
+        backgroundColor: IOS27Palette.groupedBackground(context),
         body: SafeArea(
+          bottom: false,
           child: Column(
             children: [
-              buildTabBar().marginOnly(bottom: 8),
+              buildTabBar(),
               buildTabView(),
             ],
           ),
@@ -52,28 +56,27 @@ class DesktopSearchPage extends StatelessWidget with Scroll2TopPageMixin {
   Widget buildTabBar() {
     return GetBuilder<DesktopSearchPageLogic>(
       id: logic.tabBarId,
-      builder: (_) => SizedBox(
-        height: UIConfig.desktopSearchTabHeight,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Row(
+      builder: (controller) => Builder(
+        builder: (context) => Container(
+          height: 46,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: Row(
             children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: constraints.maxWidth - UIConfig.desktopSearchTabRemainingWidth),
+              Expanded(
                 child: EHWheelSpeedController(
                   controller: state.tabController,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     controller: state.tabController,
-                    shrinkWrap: true,
                     children: _buildTabs(context),
                   ).enableMouseDrag(withScrollBar: false),
                 ),
               ),
-              IconButton(
+              const SizedBox(width: 8),
+              LiquidGlassIconButton(
+                size: 32,
+                icon: const Icon(CupertinoIcons.add, size: 17),
                 onPressed: () => logic.addNewTab(keyword: '', loadImmediately: false),
-                icon: const Icon(Icons.add),
-                constraints: const BoxConstraints.tightFor(width: UIConfig.desktopSearchTabHeight, height: UIConfig.desktopSearchTabHeight),
-                padding: EdgeInsets.zero,
               ),
             ],
           ),
@@ -83,6 +86,8 @@ class DesktopSearchPage extends StatelessWidget with Scroll2TopPageMixin {
   }
 
   List<Widget> _buildTabs(BuildContext context) {
+    final bool canClose = state.tabLogics.length > 1;
+
     return state.tabLogics
         .mapIndexed<Widget>(
           (index, tabLogic) => FadeSlideWidget(
@@ -90,46 +95,33 @@ class DesktopSearchPage extends StatelessWidget with Scroll2TopPageMixin {
             show: true,
             animateWhenInitialization: true,
             enableOpacityTransition: false,
-            slideCurve: Curves.ease,
+            slideCurve: Curves.easeOutCubic,
             axis: Axis.horizontal,
             duration: UIConfig.desktopSearchTabAnimationDuration,
-            child: GetBuilder<DesktopSearchPageTabLogic>(
-              global: false,
-              init: tabLogic,
-              builder: (_) => FutureBuilder(
-                future: tabLogic.state.searchConfigInitCompleter.future,
-                builder: (_, __) => _SearchTab(
-                  name: index == state.currentTabIndex
-                      ? (tabLogic.state.totalCount != null
-                          ? tabLogic.state.totalCount!.toPrintString()
-                          : tabLogic.state.searchConfig.computeFullKeywords().defaultIfEmpty('${'tab'.tr} ${index + 1}'))
-                      : tabLogic.state.searchConfig.computeFullKeywords().defaultIfEmpty('${'tab'.tr} ${index + 1}'),
-                  selected: index == state.currentTabIndex,
-                  selectedColor: UIConfig.desktopSearchTabSelectedBackGroundColor(context),
-                  unSelectedColor: UIConfig.desktopSearchTabUnSelectedBackGroundColor(context),
-                  selectedTextColor: UIConfig.desktopSearchTabSelectedTextColor(context),
-                  unSelectedTextColor: UIConfig.desktopSearchTabUnSelectedTextColor(context),
-                  onTap: () => logic.handleTapTab(index),
-                  onDelete: () => logic.deleteTab(index),
+            child: Padding(
+              padding: EdgeInsets.only(right: index == state.tabLogics.length - 1 ? 0 : 6),
+              child: GetBuilder<DesktopSearchPageTabLogic>(
+                global: false,
+                init: tabLogic,
+                builder: (_) => FutureBuilder(
+                  future: tabLogic.state.searchConfigInitCompleter.future,
+                  builder: (_, __) => _SearchTab(
+                    name: index == state.currentTabIndex
+                        ? (tabLogic.state.totalCount != null
+                            ? tabLogic.state.totalCount!.toPrintString()
+                            : tabLogic.state.searchConfig.computeFullKeywords().defaultIfEmpty('${'tab'.tr} ${index + 1}'))
+                        : tabLogic.state.searchConfig.computeFullKeywords().defaultIfEmpty('${'tab'.tr} ${index + 1}'),
+                    selected: index == state.currentTabIndex,
+                    canClose: canClose,
+                    onTap: () => logic.handleTapTab(index),
+                    onDelete: () => logic.deleteTab(index),
+                  ),
                 ),
               ),
             ),
           ),
         )
-        .toList()
-        .joinNewElementIndexed(
-          (index) => _SearchTabDivider(
-            hasLeftTab: index >= 0,
-            hasRightTab: index != state.tabLogics.length - 1,
-            leftTabIsSelected: index == state.currentTabIndex,
-            rightTabIsSelected: index == state.currentTabIndex - 1,
-            selectedColor: UIConfig.desktopSearchTabSelectedBackGroundColor(context),
-            unSelectedColor: UIConfig.desktopSearchTabUnSelectedBackGroundColor(context),
-            backgroundColor: UIConfig.desktopSearchTabDividerBackGroundColor(context),
-          ),
-          joinAtFirst: true,
-          joinAtLast: true,
-        );
+        .toList();
   }
 
   Widget buildTabView() {
@@ -148,26 +140,19 @@ class DesktopSearchPage extends StatelessWidget with Scroll2TopPageMixin {
   }
 }
 
-/// imitate chrome style
+/// Safari iOS 27 / iPadOS 27 capsule tab pill
 class _SearchTab extends StatefulWidget {
   const _SearchTab({
-    Key? key,
     required this.name,
     required this.selected,
-    required this.selectedColor,
-    required this.unSelectedColor,
-    required this.selectedTextColor,
-    required this.unSelectedTextColor,
+    required this.canClose,
     required this.onTap,
     required this.onDelete,
-  }) : super(key: key);
+  });
 
   final String name;
   final bool selected;
-  final Color selectedColor;
-  final Color unSelectedColor;
-  final Color selectedTextColor;
-  final Color unSelectedTextColor;
+  final bool canClose;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
@@ -176,145 +161,112 @@ class _SearchTab extends StatefulWidget {
 }
 
 class _SearchTabState extends State<_SearchTab> {
-  bool selected = false;
-
-  @override
-  void initState() {
-    super.initState();
-    selected = widget.selected;
-  }
-
-  @override
-  void didUpdateWidget(covariant _SearchTab oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    selected = widget.selected;
-  }
+  bool _hovered = false;
+  bool _closeHovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: Container(
-        width: UIConfig.desktopSearchTabWidth,
-        decoration: BoxDecoration(
-          color: selected ? widget.selectedColor : widget.unSelectedColor,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.name,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: selected ? widget.selectedTextColor : widget.unSelectedTextColor, letterSpacing: 0.1),
-              ).marginOnly(left: 2),
-            ),
-            IconButton(
-              onPressed: widget.onDelete,
-              icon: Icon(
-                Icons.clear,
-                color: selected ? widget.selectedTextColor : widget.unSelectedTextColor,
-                size: UIConfig.desktopSearchTabIconSize,
+    final bool isDark = IOS27Palette.isDark(context);
+    final Color accent = Theme.of(context).colorScheme.primary;
+    final bool selected = widget.selected;
+
+    final Color bgColor = selected
+        ? (isDark ? Colors.white.withValues(alpha: 0.16) : IOS27Palette.lightCardSurface)
+        : (_hovered
+            ? (isDark ? Colors.white.withValues(alpha: 0.09) : Colors.black.withValues(alpha: 0.06))
+            : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.035)));
+
+    final Color borderColor = selected
+        ? (isDark ? Colors.white.withValues(alpha: 0.22) : Colors.black.withValues(alpha: 0.08))
+        : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04));
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          width: 152,
+          height: 32,
+          padding: const EdgeInsets.only(left: 11, right: 6),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(IOS27Palette.pillRadius),
+            border: Border.all(color: borderColor, width: 0.5),
+            boxShadow: selected && !isDark
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                CupertinoIcons.search,
+                size: 13,
+                color: selected ? accent : IOS27Palette.tertiaryLabel(context),
               ),
-              constraints: const BoxConstraints.tightFor(width: UIConfig.desktopSearchTabHeight, height: UIConfig.desktopSearchTabHeight),
-              padding: EdgeInsets.zero,
-            ),
-          ],
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    letterSpacing: -0.15,
+                    color: selected ? IOS27Palette.label(context) : IOS27Palette.secondaryLabel(context),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              MouseRegion(
+                cursor: widget.canClose ? SystemMouseCursors.click : SystemMouseCursors.basic,
+                onEnter: (_) => setState(() => _closeHovered = true),
+                onExit: (_) => setState(() => _closeHovered = false),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    widget.onDelete();
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    width: 20,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _closeHovered && widget.canClose
+                          ? (isDark ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.08))
+                          : Colors.transparent,
+                    ),
+                    child: Icon(
+                      CupertinoIcons.xmark,
+                      size: 11,
+                      color: widget.canClose
+                          ? (selected ? IOS27Palette.label(context) : IOS27Palette.secondaryLabel(context))
+                          : IOS27Palette.tertiaryLabel(context).withValues(alpha: 0.45),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    );
-  }
-}
-
-/// implemented by 5 container
-class _SearchTabDivider extends StatelessWidget {
-  const _SearchTabDivider({
-    Key? key,
-    required this.hasLeftTab,
-    required this.hasRightTab,
-    required this.leftTabIsSelected,
-    required this.rightTabIsSelected,
-    required this.selectedColor,
-    required this.unSelectedColor,
-    required this.backgroundColor,
-  }) : super(key: key);
-
-  final bool hasLeftTab;
-
-  final bool hasRightTab;
-
-  final bool leftTabIsSelected;
-
-  final bool rightTabIsSelected;
-
-  final Color selectedColor;
-
-  final Color unSelectedColor;
-
-  final Color backgroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Column(
-          children: [
-            Container(
-              width: UIConfig.desktopSearchTabDividerWidth / 2,
-              height: UIConfig.desktopSearchTabHeight / 2,
-              foregroundDecoration: hasLeftTab
-                  ? BoxDecoration(
-                      color: leftTabIsSelected ? selectedColor : unSelectedColor,
-                      borderRadius: const BorderRadius.only(topRight: Radius.circular(UIConfig.desktopSearchTabDividerBorderRadius)),
-                    )
-                  : null,
-            ),
-            Container(
-              width: UIConfig.desktopSearchTabDividerWidth / 2,
-              height: UIConfig.desktopSearchTabHeight / 2,
-              color: leftTabIsSelected || rightTabIsSelected ? selectedColor : unSelectedColor,
-              foregroundDecoration: BoxDecoration(
-                color: !hasLeftTab
-                    ? backgroundColor
-                    : rightTabIsSelected
-                        ? unSelectedColor
-                        : null,
-                borderRadius: !hasLeftTab || rightTabIsSelected
-                    ? const BorderRadius.only(bottomRight: Radius.circular(UIConfig.desktopSearchTabDividerBorderRadius))
-                    : null,
-              ),
-            ),
-          ],
-        ),
-        Column(
-          children: [
-            Container(
-              width: UIConfig.desktopSearchTabDividerWidth / 2,
-              height: UIConfig.desktopSearchTabHeight / 2,
-              foregroundDecoration: hasRightTab
-                  ? BoxDecoration(
-                      color: rightTabIsSelected ? selectedColor : unSelectedColor,
-                      borderRadius: const BorderRadius.only(topLeft: Radius.circular(UIConfig.desktopSearchTabDividerBorderRadius)),
-                    )
-                  : null,
-            ),
-            Container(
-              width: UIConfig.desktopSearchTabDividerWidth / 2,
-              height: UIConfig.desktopSearchTabHeight / 2,
-              color: leftTabIsSelected || rightTabIsSelected ? selectedColor : unSelectedColor,
-              foregroundDecoration: BoxDecoration(
-                color: !hasRightTab
-                    ? backgroundColor
-                    : rightTabIsSelected
-                        ? selectedColor
-                        : unSelectedColor,
-                borderRadius: !hasRightTab || leftTabIsSelected
-                    ? const BorderRadius.only(bottomLeft: Radius.circular(UIConfig.desktopSearchTabDividerBorderRadius))
-                    : null,
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
